@@ -81,7 +81,9 @@ import Icon from './Icon.astro';
     label(button);
     button.addEventListener('click', () => {
       const next = toggleTheme(current());
+      root.classList.add('theme-switching');
       root.dataset.theme = next;
+      window.setTimeout(() => root.classList.remove('theme-switching'), 400);
       try {
         localStorage.setItem(THEME_KEY, next);
       } catch {

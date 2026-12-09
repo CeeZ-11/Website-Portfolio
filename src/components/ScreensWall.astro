@@ -1,0 +1,181 @@
+---
+// A tilted wall of demo screenshots drifting sideways. Decorative: the work list above is the
+// accessible way to reach each demo, so the wall is hidden from screen readers and the tab order.
+// Motion rules (pmw-motion): transform only, below the fold, slow loop, paused off-screen,
+// on hover, and fully off with reduced motion.
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import { work } from '../data/work';
+import speedEngine from '../assets/speed-engine-demo.webp';
+import analyticsHealth from '../assets/analytics-health-demo.webp';
+import visibility from '../assets/visibility-demo.webp';
+import siteQa from '../assets/site-qa-demo.webp';
+import commandCenter from '../assets/command-center-demo.webp';
+
+const shots: Record<string, ImageMetadata> = {
+  'speed-engine': speedEngine,
+  'analytics-health': analyticsHealth,
+  'visibility-scanner': visibility,
+  'site-qa': siteQa,
+  'command-center': commandCenter,
+};
+
+const tiles = work.map((item) => {
+  const image = shots[item.slug];
+  // Fail the build rather than silently leaving a demo off the wall.
+  if (!image) throw new Error(`ScreensWall: no screenshot for work item "${item.slug}"`);
+  return { ...item, image };
+});
+
+// Each row starts at a different tile so neighbouring rows don't line up.
+const rows = [0, 2, 4].map((offset) => [...tiles.slice(offset), ...tiles.slice(0, offset)]);
+---
+
+<div class="wall" aria-hidden="true">
+  <div class="plane">
+    {
+      rows.map((row, r) => (
+        <div class={`track ${r % 2 ? 'reverse' : ''}`} style={`--speed: ${70 + r * 15}s`}>
+          {/* Two copies of the row make the loop seamless (the track moves by half its width). */}
+          {[...row, ...row].map((tile) => (
+            <a class="tile" href={tile.demoUrl} tabindex="-1">
+              <Image
+                src={tile.image}
+                alt=""
+                widths={[320, 480]}
+                sizes="(max-width: 40rem) 13rem, 19rem"
+                loading="lazy"
+                decoding="async"
+              />
+              <span class="tile-name">{tile.title}</span>
+            </a>
+          ))}
+        </div>
+      ))
+    }
+  </div>
+</div>
+
+<style>
+  .wall {
+    --tile-w: 19rem;
+    position: relative;
+    /* Full-bleed: break out of the 808px column to the viewport edges. */
+    width: 100vw;
+    margin-inline: calc(50% - 50vw);
+    height: 27rem; /* reserved box: nothing below shifts while images load */
+    overflow: hidden;
+    contain: paint;
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent),
+      linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent),
+      linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+    mask-composite: intersect;
+  }
+
+  .plane {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    display: grid;
+    gap: var(--space-4);
+    transform: translate(-50%, -50%) perspective(1400px) rotateX(24deg) rotateZ(-9deg);
+  }
+
+  .track {
+    display: flex;
+    gap: var(--space-4);
+    width: max-content;
+    animation: drift var(--speed) linear infinite;
+  }
+
+  .track.reverse {
+    animation-direction: reverse;
+  }
+
+  .wall.is-paused .track {
+    animation-play-state: paused;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .wall:hover .track {
+      animation-play-state: paused;
+    }
+  }
+
+  @keyframes drift {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(calc(-50% - var(--space-2)));
+    }
+  }
+
+  .tile {
+    position: relative;
+    flex: none;
+    width: var(--tile-w);
+    aspect-ratio: 800 / 527;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: var(--color-surface);
+    box-shadow: var(--shadow-float);
+    transition: transform 0.12s ease-out;
+  }
+
+  .tile :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .tile-name {
+    position: absolute;
+    left: var(--space-2);
+    bottom: var(--space-2);
+    padding: 0.15rem var(--space-2);
+    border-radius: 6px;
+    background: rgb(0 0 0 / 0.65);
+    color: #edebe5;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    opacity: 0;
+    transition: opacity 0.12s ease-out;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .tile:hover {
+      transform: translateY(-4px);
+    }
+
+    .tile:hover .tile-name {
+      opacity: 1;
+    }
+  }
+
+  @media (max-width: 40rem) {
+    .wall {
+      --tile-w: 13rem;
+      height: 19rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .track {
+      animation: none;
+    }
+  }
+</style>
+
+<script>
+  // Stop the loop while the wall is off-screen, so it costs nothing when nobody can see it.
+  for (const wall of document.querySelectorAll<HTMLElement>('.wall')) {
+    wall.classList.add('is-paused');
+    new IntersectionObserver(([entry]) => {
+      wall.classList.toggle('is-paused', !entry?.isIntersecting);
+    }).observe(wall);
+  }
+</script>

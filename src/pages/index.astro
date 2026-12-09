@@ -5,6 +5,7 @@ import WorkList from '../components/WorkList.astro';
 import LocalTime from '../components/LocalTime.astro';
 import ThemeToggle from '../components/ThemeToggle.astro';
 import Dock from '../components/Dock.astro';
+import ScreensWall from '../components/ScreensWall.astro';
 import { site } from '../data/site';
 import { work } from '../data/work';
 import { earlier } from '../data/earlier';
@@ -47,6 +48,12 @@ const year = new Date().getFullYear();
     <section aria-labelledby="work">
       <SectionHead id="work" label="Selected work" />
       <WorkList items={work} />
+    </section>
+
+    <section aria-labelledby="screens">
+      <SectionHead id="screens" label="Screens" />
+      <ScreensWall />
+      <p class="wall-note label">Hover to pause · click a screen to open its demo</p>
     </section>
 
     <section aria-labelledby="about">
@@ -266,6 +273,21 @@ const year = new Date().getFullYear();
     border-radius: var(--radius-pill);
     background: var(--color-ok);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-ok) 20%, transparent);
+  }
+
+  /* Screens */
+  .wall-note {
+    margin-block-start: var(--space-4);
+    text-align: center;
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--color-text-faint);
+  }
+
+  @media (hover: none) {
+    .wall-note {
+      display: none;
+    }
   }
 
   /* About */

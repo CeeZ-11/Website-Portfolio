@@ -2,6 +2,9 @@
 import '@fontsource-variable/figtree';
 import '@fontsource-variable/jetbrains-mono';
 import '../styles/global.css';
+// Preload the Latin text font so the first paint uses it: otherwise the intro re-wraps when the
+// font arrives and shifts the page (measured CLS ~0.02 without this).
+import figtreeLatin from '@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2?url';
 import { site } from '../data/site';
 
 interface Props {
@@ -21,6 +24,8 @@ const ogImage = new URL('/og-image.png', Astro.site);
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{pageTitle}</title>
+    <link rel="preload" href={figtreeLatin} as="font" type="font/woff2" crossorigin />
+
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     <meta name="author" content={site.name} />
