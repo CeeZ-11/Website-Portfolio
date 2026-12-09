@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { formatLocalTime } from '../src/lib/local-time.js';
 import { site } from '../src/data/site.js';
+import * as resume from '../src/data/resume.js';
 
 describe('formatLocalTime', () => {
   it('shows Bacolod time (UTC+8) as a 24-hour clock', () => {
@@ -20,6 +21,11 @@ describe('formatLocalTime', () => {
 describe('site data', () => {
   it('keeps private details off the public site', () => {
     const text = JSON.stringify(site).toLowerCase();
+    expect(text).not.toMatch(/phone|birth|facebook|\+63/);
+  });
+
+  it('keeps private details off the CV', () => {
+    const text = JSON.stringify(resume).toLowerCase();
     expect(text).not.toMatch(/phone|birth|facebook|\+63/);
   });
 });

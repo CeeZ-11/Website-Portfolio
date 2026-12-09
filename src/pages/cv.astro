@@ -1,0 +1,325 @@
+---
+// Printable CV at /cv. Everything comes from src/data (site, resume, work), so it never drifts
+// from the home page. On screen it is a sheet of paper with a toolbar; printing (or "Save as
+// PDF") drops the toolbar and fits A4 or Letter. Contact details follow the site rules: email,
+// LinkedIn, GitHub and city only.
+import Base from '../layouts/Base.astro';
+import { site } from '../data/site';
+import { summary, experience, education, skills } from '../data/resume';
+import { work } from '../data/work';
+
+const short = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+const absolute = (path: string) => new URL(path, site.url).href;
+---
+
+<Base title="CV" description={`CV of ${site.name}: ${site.role}.`}>
+  <div class="toolbar">
+    <a href="/">← Back to the site</a>
+    <button type="button" class="print" data-print>Print or save as PDF</button>
+  </div>
+
+  <main class="sheet">
+    <header class="head">
+      <div>
+        <h1>{site.name}</h1>
+        <p class="role">{site.role}</p>
+      </div>
+      <ul class="contact">
+        <li>{site.location.city}, {site.location.country}</li>
+        <li><a href={`mailto:${site.email}`}>{site.email}</a></li>
+        <li><a href={site.links.linkedin}>{short(site.links.linkedin)}</a></li>
+        <li><a href={site.links.github}>{short(site.links.github)}</a></li>
+        <li><a href={site.url}>{short(site.url)}</a></li>
+      </ul>
+    </header>
+
+    <section>
+      <h2>Profile</h2>
+      <p>{summary}</p>
+    </section>
+
+    <section>
+      <h2>Experience</h2>
+      {
+        experience.map((job) => (
+          <article class="job">
+            <div class="job-head">
+              <h3>
+                {job.role} <span class="org">· {job.org}</span>
+              </h3>
+              <span class="dates">
+                {job.start} – {job.end}
+              </span>
+            </div>
+            <ul>
+              {job.highlights.map((h) => (
+                <li>{h}</li>
+              ))}
+            </ul>
+          </article>
+        ))
+      }
+    </section>
+
+    <section>
+      <h2>Selected projects</h2>
+      <ul class="projects">
+        {
+          work.map((item) => (
+            <li>
+              <a href={absolute(item.demoUrl)}>
+                <strong>{item.title}</strong>
+              </a>
+              . {item.summary} <span class="muted">({item.tags.join(', ')})</span>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <section>
+      <h2>Skills</h2>
+      <dl class="skills">
+        {
+          skills.map((group) => (
+            <div>
+              <dt>{group.name}</dt>
+              <dd>{group.skills.join(', ')}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </section>
+
+    <section>
+      <h2>Education</h2>
+      {
+        education.map((school) => (
+          <div class="job-head">
+            <h3>
+              {school.name} <span class="org">· {school.detail}</span>
+            </h3>
+            <span class="dates">{school.dates}</span>
+          </div>
+        ))
+      }
+    </section>
+  </main>
+</Base>
+
+<script>
+  document.querySelector('[data-print]')?.addEventListener('click', () => print());
+</script>
+
+<style>
+  /* The sheet always looks like paper, in either theme, so screen and print match. */
+  :global(body) {
+    background: var(--color-bg);
+  }
+
+  .toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-4);
+    width: min(100% - 2rem, 52rem);
+    margin: var(--space-6) auto var(--space-4);
+    font-size: var(--text-sm);
+  }
+
+  .toolbar a {
+    color: var(--color-text-muted);
+  }
+
+  .print {
+    padding: 0.55rem 1rem;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--color-accent);
+    color: var(--color-bg);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .sheet {
+    --ink: #1b1a18;
+    --ink-muted: #55534e;
+    --rule: #dedbd3;
+    width: min(100% - 2rem, 52rem);
+    margin: 0 auto var(--space-12);
+    padding: clamp(1.5rem, 5vw, 3.5rem);
+    border-radius: var(--radius-md);
+    background: #fdfcf9;
+    color: var(--ink);
+    box-shadow: var(--shadow-float);
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+
+  .sheet a {
+    color: inherit;
+    text-decoration-color: var(--rule);
+  }
+
+  .head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    padding-block-end: var(--space-4);
+    border-bottom: 2px solid var(--ink);
+  }
+
+  h1 {
+    font-size: 2rem;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+
+  .role {
+    margin-block-start: 0.25rem;
+    color: var(--ink-muted);
+  }
+
+  .contact {
+    list-style: none;
+    padding: 0;
+    text-align: right;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1.6;
+  }
+
+  section {
+    margin-block-start: var(--space-6);
+  }
+
+  h2 {
+    margin-block-end: var(--space-2);
+    padding-block-end: 0.2rem;
+    border-bottom: 1px solid var(--rule);
+    color: #b45309;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .job + .job {
+    margin-block-start: var(--space-4);
+  }
+
+  .job-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-4);
+  }
+
+  h3 {
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+
+  .org {
+    color: var(--ink-muted);
+    font-weight: 400;
+  }
+
+  .dates {
+    flex: none;
+    color: var(--ink-muted);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+  }
+
+  .job ul,
+  .projects {
+    margin-block-start: 0.3rem;
+    padding-inline-start: 1.1rem;
+  }
+
+  .job li + li,
+  .projects li + li {
+    margin-block-start: 0.2rem;
+  }
+
+  .muted {
+    color: var(--ink-muted);
+  }
+
+  .skills {
+    display: grid;
+    gap: 0.3rem;
+  }
+
+  .skills div {
+    display: grid;
+    grid-template-columns: 11rem 1fr;
+    gap: var(--space-4);
+  }
+
+  dt {
+    font-weight: 600;
+  }
+
+  @media (max-width: 40rem) {
+    .contact {
+      text-align: left;
+    }
+
+    .job-head,
+    .skills div {
+      display: block;
+    }
+
+    .dates {
+      display: block;
+    }
+  }
+
+  @media print {
+    @page {
+      margin: 14mm 14mm;
+    }
+
+    /* Paper is white whatever the site theme (the page margins use the page background). */
+    :global(:root) {
+      --color-bg: #fff;
+      color-scheme: light;
+    }
+
+    :global(html),
+    :global(body) {
+      background: #fff !important;
+    }
+
+    .toolbar {
+      display: none;
+    }
+
+    .sheet {
+      width: auto;
+      margin: 0;
+      padding: 0;
+      border-radius: 0;
+      background: #fff;
+      box-shadow: none;
+      font-size: 9.5pt;
+    }
+
+    .job,
+    .job-head,
+    .projects li {
+      break-inside: avoid;
+    }
+
+    h2 {
+      break-after: avoid;
+    }
+  }
+</style>

@@ -129,6 +129,7 @@ const year = new Date().getFullYear();
           ))
         }
       </ol>
+      <p class="cv-link"><a href="/cv">Full CV, ready to print or save as PDF →</a></p>
       <h3 class="label sub-label">Education</h3>
       <ol class="timeline">
         {
@@ -203,11 +204,13 @@ const year = new Date().getFullYear();
   // matching section so old shared links still land somewhere sensible.
   const legacy: Record<string, string> = {
     '#/about': 'about',
-    '#/resume': 'experience',
+    '#/resume': '/cv',
     '#/portfolio': 'work',
   };
   const target = legacy[location.hash];
-  if (target) {
+  if (target?.startsWith('/')) {
+    location.replace(target);
+  } else if (target) {
     history.replaceState(null, '', `#${target}`);
     document.getElementById(target)?.scrollIntoView();
   }
@@ -524,6 +527,11 @@ const year = new Date().getFullYear();
 
   .earlier > div:first-child .link-list {
     flex-direction: column;
+  }
+
+  .cv-link {
+    margin-block-start: var(--space-6);
+    font-size: var(--text-sm);
   }
 
   /* Contact */
