@@ -1,0 +1,40 @@
+---
+// A company or school logo on a small white rounded tile, so every logo (dark, light or
+// transparent) reads the same in both themes, like an app icon.
+import { Image } from 'astro:assets';
+import type { Org } from '../data/resume';
+import { orgLogos } from '../data/org-logos';
+
+interface Props {
+  org: Org;
+  /** Tile size in CSS pixels. */
+  size?: number;
+}
+const { org, size = 40 } = Astro.props;
+const logo = orgLogos[org.logo];
+// Fail the build rather than showing an empty tile.
+if (!logo) throw new Error(`OrgLogo: no logo for "${org.logo}"`);
+---
+
+<span class="org-logo" style={`--size: ${size}px`} aria-hidden="true">
+  <Image src={logo} alt="" width={Math.round(size * 0.72)} densities={[1, 2]} loading="lazy" />
+</span>
+
+<style>
+  .org-logo {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: var(--size);
+    height: var(--size);
+    border: 1px solid var(--color-line);
+    border-radius: calc(var(--size) * 0.26);
+    background: #fff;
+  }
+
+  .org-logo :global(img) {
+    width: 72%;
+    height: 72%;
+    object-fit: contain;
+  }
+</style>

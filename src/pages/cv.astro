@@ -5,7 +5,7 @@
 // LinkedIn, GitHub and city only.
 import Base from '../layouts/Base.astro';
 import { site } from '../data/site';
-import { summary, experience, education, skills } from '../data/resume';
+import { summary, experience, education, skills, orgName } from '../data/resume';
 import { work } from '../data/work';
 
 const short = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
@@ -45,7 +45,7 @@ const absolute = (path: string) => new URL(path, site.url).href;
           <article class="job">
             <div class="job-head">
               <h3>
-                {job.role} <span class="org">· {job.org}</span>
+                {job.role} <span class="org">· {orgName(job)}</span>
               </h3>
               <span class="dates">
                 {job.start} – {job.end}

@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { work } from '../src/data/work.js';
 import { allEarlier } from '../src/data/earlier.js';
-import { experience } from '../src/data/resume.js';
+import { experience, education, allOrgs } from '../src/data/resume.js';
 
 const publicDir = fileURLToPath(new URL('../public/', import.meta.url));
 
@@ -43,5 +43,20 @@ describe('experience', () => {
 
   it('has only one current role', () => {
     expect(experience.filter((j) => j.end === 'Present')).toHaveLength(1);
+  });
+});
+
+describe('companies and schools', () => {
+  it('every job and school names at least one org', () => {
+    for (const j of experience) expect(j.orgs.length, j.role).toBeGreaterThan(0);
+    for (const s of education) expect(s.org, s.name).toBeDefined();
+  });
+
+  it('every org links to an https site and has its logo file', () => {
+    for (const o of allOrgs) {
+      expect(o.url, o.name).toMatch(/^https:\/\//);
+      const file = fileURLToPath(new URL(`../src/assets/logos/${o.logo}.png`, import.meta.url));
+      expect(existsSync(file), `${o.name} logo`).toBe(true);
+    }
   });
 });

@@ -11,7 +11,8 @@ import SpeedBadge from '../components/SpeedBadge.astro';
 import Avatar3D from '../components/Avatar3D.astro';
 import EarlierWork from '../components/EarlierWork.astro';
 import { Image } from 'astro:assets';
-import pmwIcon from '../assets/pmw-icon.png';
+import pmwIcon from '../assets/logos/pmw.png';
+import OrgLogo from '../components/OrgLogo.astro';
 import HeroField from '../components/HeroField.astro';
 import OffTheClock from '../components/OffTheClock.astro';
 import ContactCard from '../components/ContactCard.astro';
@@ -19,7 +20,7 @@ import HoverPreview from '../components/HoverPreview.astro';
 import { profileJsonLd } from '../lib/structured-data';
 import { site } from '../data/site';
 import { work } from '../data/work';
-import { experience, education, skills } from '../data/resume';
+import { experience, education, skills, orgName } from '../data/resume';
 
 const year = new Date().getFullYear();
 ---
@@ -141,7 +142,7 @@ const year = new Date().getFullYear();
               <template data-preview-content>
                 <span class="pv-body">
                   <span class="pv-title">
-                    {job.role} · {job.org}
+                    {job.role} · {orgName(job)}
                   </span>
                   <ul class="pv-list">
                     {job.highlights.slice(0, 3).map((h) => (
@@ -156,9 +157,25 @@ const year = new Date().getFullYear();
               <span class="dates label">
                 {job.start} – {job.end}
               </span>
-              <div>
-                <h3 class="role">{job.role}</h3>
-                <p class="muted">{job.org}</p>
+              <div class="who">
+                <span class="logos">
+                  {job.orgs.map((o) => (
+                    <OrgLogo org={o} />
+                  ))}
+                </span>
+                <div>
+                  <h3 class="role">{job.role}</h3>
+                  <p class="muted">
+                    {job.orgs.map((o, i) => (
+                      <Fragment>
+                        {i > 0 && ' & '}
+                        <a class="org-link" href={o.url} rel="noopener">
+                          {o.name}
+                        </a>
+                      </Fragment>
+                    ))}
+                  </p>
+                </div>
                 <ul class="visually-hidden">
                   {job.highlights.map((h) => (
                     <li>{h}</li>
@@ -182,9 +199,18 @@ const year = new Date().getFullYear();
                 </span>
               </template>
               <span class="dates label">{school.dates}</span>
-              <div>
-                <h4 class="role">{school.name}</h4>
-                <p class="muted">{school.detail}</p>
+              <div class="who">
+                <span class="logos">
+                  <OrgLogo org={school.org} />
+                </span>
+                <div>
+                  <h4 class="role">
+                    <a class="org-link" href={school.org.url} rel="noopener">
+                      {school.name}
+                    </a>
+                  </h4>
+                  <p class="muted">{school.detail}</p>
+                </div>
                 <p class="visually-hidden">{school.more}</p>
               </div>
             </li>
@@ -568,6 +594,32 @@ const year = new Date().getFullYear();
   .role {
     font-size: var(--text-lg);
     font-weight: 500;
+  }
+
+  /* Logo tile(s) beside the role; a joint role shows both logos side by side. */
+  .who {
+    display: flex;
+    gap: var(--space-4);
+    align-items: flex-start;
+  }
+
+  .logos {
+    display: flex;
+    flex: none;
+    gap: var(--space-1);
+    padding-block-start: 0.15rem;
+  }
+
+
+  .org-link {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .org-link:hover {
+    color: var(--color-accent);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
   }
 
   .sub-label {
