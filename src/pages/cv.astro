@@ -13,10 +13,10 @@ const absolute = (path: string) => new URL(path, site.url).href;
 ---
 
 <Base title="CV" description={`CV of ${site.name}: ${site.role}.`}>
-  <div class="toolbar">
+  <nav class="toolbar" aria-label="CV">
     <a href="/">← Back to the site</a>
     <button type="button" class="print" data-print>Print or save as PDF</button>
-  </div>
+  </nav>
 
   <main class="sheet">
     <header class="head">
@@ -184,13 +184,19 @@ const absolute = (path: string) => new URL(path, site.url).href;
     color: var(--ink-muted);
   }
 
+  /* Tall enough to tap comfortably (24px targets, WCAG 2.2). */
+  .contact a {
+    display: inline-block;
+    padding-block: 4px;
+  }
+
   .contact {
     list-style: none;
     padding: 0;
     text-align: right;
     font-family: var(--font-mono);
     font-size: 0.75rem;
-    line-height: 1.6;
+    line-height: 1.35;
   }
 
   section {

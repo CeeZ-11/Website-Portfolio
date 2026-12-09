@@ -13,6 +13,7 @@ import HeroField from '../components/HeroField.astro';
 import OffTheClock from '../components/OffTheClock.astro';
 import ContactCard from '../components/ContactCard.astro';
 import HoverPreview from '../components/HoverPreview.astro';
+import { profileJsonLd } from '../lib/structured-data';
 import { site } from '../data/site';
 import { work } from '../data/work';
 import { earlier } from '../data/earlier';
@@ -21,8 +22,8 @@ import { experience, education, skills } from '../data/resume';
 const year = new Date().getFullYear();
 ---
 
-<Base>
-  <div class="topbar">
+<Base jsonLd={profileJsonLd()}>
+  <header class="topbar">
     <div class="container topbar-inner">
       <a class="mini-avatar" href="#" aria-label="Back to top" tabindex="-1">
         <Avatar3D size={42} head />
@@ -32,7 +33,7 @@ const year = new Date().getFullYear();
         <ThemeToggle />
       </div>
     </div>
-  </div>
+  </header>
   <main class="container page">
     <header class="intro" aria-labelledby="name">
       <HeroField />

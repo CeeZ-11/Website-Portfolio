@@ -192,8 +192,14 @@ const LIGHT = (() => {
  * Draw the bust turned by yaw (left/right) and pitch (up/down), in radians.
  * Painter's order: far faces first, so nearer cubes cover them.
  */
+/** The few canvas calls the avatar needs, so it can also be "drawn" into an SVG. */
+export type Painter = Pick<
+  CanvasRenderingContext2D,
+  'beginPath' | 'moveTo' | 'lineTo' | 'closePath' | 'fill' | 'stroke'
+> & { lineJoin: CanvasLineJoin; lineWidth: number; fillStyle: unknown; strokeStyle: unknown };
+
 export function drawAvatar(
-  ctx: CanvasRenderingContext2D,
+  ctx: Painter,
   faces: Face[],
   size: number,
   yaw: number,
@@ -250,4 +256,77 @@ export function drawAvatar(
     ctx.fill();
     ctx.stroke();
   }
+}
+
+/** Resting pose shared by the page and the generated icons. */
+export const REST_POSE = { yaw: -0.32, pitch: 0.1 } as const;
+
+/**
+ * The avatar as a small pixel-art SVG (used for the favicon at build time). The 3D drawing is
+ * sampled into a grid of pixels and each row is merged into runs, so the file stays a few KB.
+ */
+export function avatarSvg(grid: number, opts: { zoom?: number; background?: string } = {}): string {
+  const SUPER = 4; // draw at 4x and sample each pixel's centre
+  const size = grid * SUPER;
+  const polys: { pts: number[]; fill: string }[] = [];
+  let pts: number[] = [];
+  const painter: Painter = {
+    lineJoin: 'round',
+    lineWidth: 1,
+    fillStyle: '',
+    strokeStyle: '',
+    beginPath: () => {
+      pts = [];
+    },
+    moveTo: (x: number, y: number) => {
+      pts.push(x, y);
+    },
+    lineTo: (x: number, y: number) => {
+      pts.push(x, y);
+    },
+    closePath: () => {},
+    fill: () => {
+      polys.push({ pts, fill: String(painter.fillStyle) });
+    },
+    stroke: () => {},
+  };
+  drawAvatar(painter, surfaceFaces(buildAvatar()), size, REST_POSE.yaw, REST_POSE.pitch, opts.zoom ?? 1);
+
+  const inside = (p: number[], x: number, y: number) => {
+    let hit = false;
+    for (let a = 0, b = p.length - 2; a < p.length; b = a, a += 2) {
+      const [xa, ya, xb, yb] = [p[a]!, p[a + 1]!, p[b]!, p[b + 1]!];
+      if (ya > y !== yb > y && x < ((xb - xa) * (y - ya)) / (yb - ya) + xa) hit = !hit;
+    }
+    return hit;
+  };
+
+  const rects: string[] = [];
+  for (let row = 0; row < grid; row++) {
+    let runStart = 0;
+    let runFill = '';
+    for (let col = 0; col <= grid; col++) {
+      let fill = '';
+      if (col < grid) {
+        const x = (col + 0.5) * SUPER;
+        const y = (row + 0.5) * SUPER;
+        // Painter's order: the last face covering this point is the one you see.
+        for (let k = polys.length - 1; k >= 0; k--) {
+          if (inside(polys[k]!.pts, x, y)) {
+            fill = polys[k]!.fill;
+            break;
+          }
+        }
+      }
+      if (fill !== runFill) {
+        if (runFill) rects.push(`<rect x="${runStart}" y="${row}" width="${col - runStart}" height="1" fill="${runFill}"/>`);
+        runStart = col;
+        runFill = fill;
+      }
+    }
+  }
+  const bg = opts.background
+    ? `<rect width="${grid}" height="${grid}" rx="${(grid * 0.22).toFixed(1)}" fill="${opts.background}"/>`
+    : '';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${grid} ${grid}" shape-rendering="crispEdges">${bg}${rects.join('')}</svg>`;
 }

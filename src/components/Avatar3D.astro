@@ -37,11 +37,11 @@ const { alt = '', size = 96, follow = false, head = false } = Astro.props;
 </style>
 
 <script>
-  import { buildAvatar, drawAvatar, surfaceFaces } from '../lib/voxel-avatar';
+  import { REST_POSE, buildAvatar, drawAvatar, surfaceFaces } from '../lib/voxel-avatar';
 
   const faces = surfaceFaces(buildAvatar());
-  const REST_YAW = -0.32; // turned a little to the left, so the depth shows at rest
-  const REST_PITCH = 0.1;
+  const REST_YAW = REST_POSE.yaw; // turned a little to the left, so the depth shows at rest
+  const REST_PITCH = REST_POSE.pitch;
   const mouse = matchMedia('(hover: hover) and (pointer: fine)');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 

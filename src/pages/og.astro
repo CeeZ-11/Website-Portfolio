@@ -1,0 +1,97 @@
+---
+// Layout for the social share image (public/og-image.png, 1200x630) and the home-screen icon
+// (public/apple-touch-icon.png, 180x180). Not linked anywhere and kept out of search results.
+// To regenerate: run the production preview, open /og in a browser at 1200x630 and screenshot
+// the [data-og] card, and the [data-touch-icon] square at 180x180.
+import Base from '../layouts/Base.astro';
+import Avatar3D from '../components/Avatar3D.astro';
+import { site } from '../data/site';
+---
+
+<Base title="Share image" noindex>
+  <div class="og" data-og>
+    <div class="avatar"><Avatar3D size={360} /></div>
+    <div class="text">
+      <p class="label kicker">Portfolio</p>
+      <h1>{site.name}</h1>
+      <p class="role">Web developer: fast sites, technical SEO and automated busywork.</p>
+      <p class="url">{site.url.replace(/^https:\/\//, '')}</p>
+    </div>
+  </div>
+  <div class="touch" data-touch-icon><Avatar3D size={180} head /></div>
+</Base>
+
+<style>
+  :global(body) {
+    margin: 0;
+    background: #141210;
+  }
+
+  .og {
+    position: relative;
+    display: grid;
+    grid-template-columns: 400px 1fr;
+    align-items: center;
+    gap: 40px;
+    width: 1200px;
+    height: 630px;
+    padding: 0 80px 0 60px;
+    box-sizing: border-box;
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 25% 55%, rgb(255 138 61 / 0.16), transparent 55%),
+      radial-gradient(circle, rgb(237 235 229 / 0.07) 1px, transparent 1.5px) 0 0 / 22px 22px,
+      #141210;
+    color: #edebe5;
+  }
+
+  .og::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 10px;
+    background: #ff8a3d;
+  }
+
+  .avatar {
+    display: grid;
+    place-items: center;
+  }
+
+  .kicker {
+    color: #ff8a3d;
+    font-size: 22px;
+  }
+
+  h1 {
+    margin: 12px 0 0;
+    font-size: 84px;
+    font-weight: 650;
+    letter-spacing: -0.035em;
+    line-height: 1;
+  }
+
+  .role {
+    margin: 24px 0 0;
+    max-width: 18em;
+    color: #a3a19b;
+    font-size: 34px;
+    line-height: 1.3;
+  }
+
+  .url {
+    margin: 36px 0 0;
+    color: #6f6d68;
+    font-family: var(--font-mono);
+    font-size: 22px;
+  }
+
+  .touch {
+    display: grid;
+    place-items: center;
+    width: 180px;
+    height: 180px;
+    margin-top: 40px;
+    background: #1a1714;
+  }
+</style>
