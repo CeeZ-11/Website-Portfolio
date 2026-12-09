@@ -1,185 +1,612 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Visibility Scanner Demo</title>
-    <meta name="description" content="Real output from the Visibility scanner, an SEO and AI-search checker by Seamor Estrabon, run on his own websites." />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" />
-    <link rel="stylesheet" href="../demo.css" />
-    <style>
-      .toggle { flex-wrap: wrap; border-radius: 12px; }
-      .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; }
-      .stat .value { font-size: 26px; font-weight: 600; }
-      .stat .name { color: var(--muted); font-size: 12px; }
-      .crawlers { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
-      .crawler { background: var(--panel-2); border-radius: 8px; padding: 8px 12px; font-size: 13px; display: flex; justify-content: space-between; gap: 8px; }
-      .crawler small { color: var(--muted); display: block; font-size: 11px; }
-      .crawler .ok { color: var(--good); }
-      .crawler .no { color: var(--poor); }
-      .tag.high { background: rgba(255, 90, 90, 0.15); color: var(--poor); }
-      .tag.med { background: rgba(252, 195, 97, 0.15); color: var(--warn); }
-      .tag.ok { background: rgba(60, 207, 122, 0.15); color: var(--good); }
-      .story { margin-top: 16px; border-left: 3px solid var(--good); }
-      .story h2 { margin: 0 0 4px; }
-      .compare { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 0; margin: 12px 0; font-size: 14px; }
-      .compare > div { padding: 8px 10px; border-bottom: 1px solid var(--line); }
-      .compare .head { color: var(--muted); font-size: 12px; font-weight: 600; }
-      .compare .was { color: var(--poor); }
-      .compare .now { color: var(--good); font-weight: 600; }
-      .resolved { list-style: none; padding: 0; margin: 0; }
-      .resolved li { padding: 6px 0; font-size: 14px; }
-      .resolved li::before { content: "✓"; color: var(--good); font-weight: 600; margin-right: 8px; }
-      .resolved small { color: var(--muted); margin-left: 6px; }
-    </style>
-  </head>
-  <body>
-    <div class="wrap">
-      <header>
-        <a class="back" href="/#/portfolio">← Back to portfolio</a>
-        <h1>Visibility scanner: demo report</h1>
-        <p class="meta">An SEO and AI-search checker I built at work. Below is its real output.</p>
-      </header>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="dark"><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%229%22%20fill%3D%22%230f0f10%22%2F%3E%3Ccircle%20cx%3D%2214%22%20cy%3D%2214%22%20r%3D%227%22%20fill%3D%22none%22%20stroke%3D%22%23ff8a3d%22%20stroke-width%3D%223%22%2F%3E%3Cpath%20d%3D%22M19%2019l6%206%22%20stroke%3D%22%23ff8a3d%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E"></head><body><title>Searchlight · demo</title>
+<meta name="claude:viewport-fit-sides" content="cover">
 
-      <div class="note">
-        <strong>How this demo works:</strong> the scanner checks whether Google and AI answer tools
-        (ChatGPT, Claude, Perplexity and others) can find and read a website, using free public
-        checks only. Here it ran on three of my own sites. It was written for property-management
-        websites, so some advice mentions owners and renters. No client data is used.
-      </div>
+<style>
+/* Layout: an analyst console. Sidebar of sites, one view at a time, tabs inside a site. The verdict sentence is the one bold element. */
+:root{
+  --paper:#f6f7fa; --surface:#ffffff; --sunk:#eef0f5; --ink:#161a2c; --ink-2:#4b5168; --ink-3:#6c7287; --line:#e1e4ec; --line-2:#cdd2de;
+  --accent:#3f4aa8; --accent-soft:#e8eaf8;
+  --urgent:#b42318; --urgent-soft:#fdecea; --worth:#a24a07; --worth-soft:#fdf1e3; --low:#667085; --low-soft:#eef0f4; --good:#067647; --good-soft:#e6f4ec;
+  --sans:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --serif:"IBM Plex Serif",Georgia,"Times New Roman",serif;
+  --r:12px;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --paper:#0f121b; --surface:#161a26; --sunk:#1c2130; --ink:#e7e9f1; --ink-2:#b4b9cb; --ink-3:#8f95a9; --line:#272d3e; --line-2:#363d52;
+  --accent:#a8b0f7; --accent-soft:#232948; --urgent:#ff8f85; --urgent-soft:#3a1c1b; --worth:#f3b56a; --worth-soft:#352512; --low:#a3a9bb; --low-soft:#232838; --good:#73d4a0; --good-soft:#142a1f; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --paper:#0f121b; --surface:#161a26; --sunk:#1c2130; --ink:#e7e9f1; --ink-2:#b4b9cb; --ink-3:#8f95a9; --line:#272d3e; --line-2:#363d52;
+  --accent:#a8b0f7; --accent-soft:#232948; --urgent:#ff8f85; --urgent-soft:#3a1c1b; --worth:#f3b56a; --worth-soft:#352512; --low:#a3a9bb; --low-soft:#232838; --good:#73d4a0; --good-soft:#142a1f; color-scheme:dark }
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font:15px/1.55 var(--sans);font-variant-numeric:tabular-nums}
+a{color:var(--accent)}
+h1,h2,h3{margin:0;text-wrap:balance}
+p{margin:0}
+.app{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+/* sidebar */
+.rail{position:sticky;top:0;align-self:start;height:100vh;overflow:auto;background:var(--surface);border-right:1px solid var(--line);padding:22px 14px;display:flex;flex-direction:column;gap:20px}
+.brand{padding:0 10px;display:grid;gap:2px}
+.brand b{font-size:16px;letter-spacing:-.01em}
+.brand span{font-size:12.5px;color:var(--ink-3)}
+.rail nav{display:grid;gap:2px}
+.rail .nav-label{font-size:12px;color:var(--ink-3);padding:10px 10px 4px}
+.rail a.nav{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:14.5px}
+.rail a.nav:hover{background:var(--sunk)}
+.rail a.nav[aria-current="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.rail a.nav .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge{font-size:12px;font-weight:600;min-width:22px;height:20px;padding:0 6px;border-radius:10px;display:inline-grid;place-items:center;background:var(--low-soft);color:var(--ink-3)}
+.badge.urgent{background:var(--urgent);color:var(--surface)}
+.badge.worth{background:var(--worth-soft);color:var(--worth)}
+.rail .meta{margin-top:auto;padding:0 10px;font-size:12.5px;color:var(--ink-3);display:grid;gap:4px}
+/* phone bar */
+.topbar{display:none}
+/* main */
+main{min-width:0;padding-block:32px 72px;padding-left:max(28px,env(safe-area-inset-left,0px));padding-right:max(28px,env(safe-area-inset-right,0px))}
+.view{max-width:1040px;display:grid;gap:22px}
+.site-head{display:grid;gap:14px}
+.title-row{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1{font-size:24px;letter-spacing:-.015em}
+.host{font-size:14px;color:var(--ink-3);text-decoration:none;border-bottom:1px solid var(--line-2)}
+.host:hover{color:var(--accent);border-color:var(--accent)}
+.sub-verdict{font-size:15px;color:var(--ink-2);max-width:72ch;margin-top:-6px}
+.verdict{font-family:var(--serif);font-size:clamp(19px,2.3vw,25px);line-height:1.4;font-weight:500;letter-spacing:-.005em;max-width:46ch;color:var(--ink)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;display:grid;gap:2px;align-content:start}
+.k-label{font-size:13px;color:var(--ink-2)}
+.k-value{font-size:28px;font-weight:600;letter-spacing:-.02em;line-height:1.2}
+.k-note{font-size:12.5px;color:var(--ink-3)}
+.kpi.urgent{border-color:transparent;background:var(--urgent-soft)} .kpi.urgent .k-value{color:var(--urgent)}
+.kpi.worth .k-value{color:var(--worth)}
+.kpi.up .k-note{color:var(--good)} .kpi.down .k-note{color:var(--urgent)}
+/* tabs */
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;position:sticky;top:0;background:var(--paper);z-index:3;margin-top:4px}
+.tabs::-webkit-scrollbar{display:none}
+.tabs a{padding:10px 12px;font-size:14.5px;font-weight:500;color:var(--ink-2);text-decoration:none;border-bottom:2px solid transparent;white-space:nowrap;margin-bottom:-1px}
+.tabs a:hover{color:var(--ink)}
+.tabs a[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+.panel{display:grid;gap:22px}
+/* action list */
+.group{display:grid;gap:10px}
+.group h3{font-size:15px;display:flex;align-items:center;gap:8px}
+.g-urgent{color:var(--urgent)} .g-worth{color:var(--worth)} .g-ok{color:var(--good)}
+.count{font-size:12px;font-weight:600;padding:1px 8px;border-radius:10px;background:var(--sunk);color:var(--ink-2)}
+.acts{display:grid;gap:8px}
+.act{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--low);border-radius:10px}
+.act.t-urgent{border-left-color:var(--urgent)} .act.t-worth{border-left-color:var(--worth)}
+.act>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:13px 16px;flex-wrap:wrap}
+.act>summary::-webkit-details-marker{display:none}
+.act>summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--ink-3);border-bottom:2px solid var(--ink-3);transform:rotate(45deg);margin-left:auto;transition:transform .15s}
+.act[open]>summary::after{transform:rotate(225deg)}
+.dot{display:none}
+.act-title{font-weight:600;flex:1 1 320px;min-width:0}
+.act-meta{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-size:12px;padding:2px 8px;border-radius:6px;background:var(--sunk);color:var(--ink-2);white-space:nowrap}
+.chip.new{background:var(--worth-soft);color:var(--worth)}
+.act-body{padding:0 16px 16px;display:grid;gap:10px;max-width:78ch}
+.act-body p{font-size:14.5px;color:var(--ink-2)}
+.act-body strong{color:var(--ink)}
+.act-body .do{background:var(--sunk);border-radius:8px;padding:10px 12px;color:var(--ink)}
+.pages .sub{font-size:13px;font-weight:600;color:var(--ink-2);margin-bottom:4px}
+.pages ul{margin:0;padding-left:18px;display:grid;gap:2px;font-size:13.5px;color:var(--ink-2);max-height:240px;overflow:auto;overflow-wrap:anywhere}
+.ref{font-size:12px;color:var(--ink-3)}
+.low-group>summary{list-style:none;cursor:pointer;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding:4px 0}
+.low-group>summary::-webkit-details-marker{display:none}
+.low-group>summary h3{color:var(--ink-2)}
+.low-group>summary::before{content:"";width:7px;height:7px;border-right:2px solid var(--ink-3);border-bottom:2px solid var(--ink-3);transform:rotate(-45deg);transition:transform .15s;align-self:center}
+.low-group[open]>summary::before{transform:rotate(45deg)}
+.hint{font-size:13px;color:var(--ink-3)}
+.low-group .acts{margin-top:10px}
+.passed{margin:0;padding-left:18px;display:grid;gap:6px;font-size:14px;color:var(--ink-2);max-width:80ch}
+.passed strong{color:var(--ink)}
+.since{font-size:14px;color:var(--ink-2);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 16px;display:grid;gap:6px}
+.since b{color:var(--ink)}
+.since .fixed{margin:0;padding-left:18px;color:var(--good)}
+.empty{color:var(--ink-3)}
+/* blocks, tables */
+.block{display:grid;gap:10px}
+.block h3{font-size:16px}
+.note{font-size:13.5px;color:var(--ink-3);max-width:80ch}
+.tbl{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:10px 14px;border-bottom:1px solid var(--line)}
+thead th{font-size:13px;font-weight:600;color:var(--ink-2);background:var(--sunk);white-space:nowrap}
+tbody tr:last-child td,tbody tr:last-child th{border-bottom:0}
+.r{text-align:right;white-space:nowrap}
+.q{display:block;font-weight:500}
+.pg{display:block;font-size:12.5px;color:var(--ink-3);overflow-wrap:anywhere}
+.strong{font-weight:600}
+.flag{color:var(--urgent);font-weight:600}
+.neg{color:var(--urgent)}
+.state{font-size:12.5px;font-weight:600;padding:2px 8px;border-radius:6px}
+.state.ok{background:var(--good-soft);color:var(--good)} .state.bad{background:var(--urgent-soft);color:var(--urgent)} .state.muted{background:var(--low-soft);color:var(--low)}
+tr.divider td{background:var(--sunk);font-size:12.5px;font-weight:600;color:var(--ink-3);padding:6px 14px}
+table.overview tbody tr{cursor:pointer}
+table.overview tbody tr:hover{background:var(--sunk)}
+.site-link{font-weight:600;text-decoration:none;color:var(--ink)}
+.n{font-size:16px;font-weight:600}
+.n-urgent{color:var(--urgent)} .n-worth{color:var(--worth)} .n-zero{color:var(--ink-3)}
+.delta{font-size:12.5px;margin-left:4px} .delta.up{color:var(--good)} .delta.down{color:var(--urgent)}
+table.compare th[scope="row"]{font-weight:600;color:var(--ink-2);width:180px;background:var(--surface)}
+.lead-note{font-size:14px}
+.notice{background:var(--surface);border:1px dashed var(--line-2);border-radius:var(--r);padding:18px 20px;display:grid;gap:6px;max-width:70ch}
+.notice h3{font-size:16px}
+.notice p{color:var(--ink-2);font-size:14.5px}
+.states{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}
+.states li{font-size:13px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:4px 10px;color:var(--ink-2)}
+.search-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px;display:grid;gap:12px}
+.search-card header{display:grid;gap:4px}
+.search-card h3{font-size:17px}
+.gaps .sub{font-size:13px;font-weight:600;color:var(--worth);margin-bottom:4px}
+.gaps ul{margin:0;padding-left:18px;display:grid;gap:4px;font-size:14.5px;max-width:80ch}
+.strengths{font-size:14px;color:var(--good)}
+.detail>summary{cursor:pointer;color:var(--accent);font-size:14px;font-weight:500}
+.detail[open]>summary{margin-bottom:10px}
+.detail>summary h3{display:inline;font-size:16px;color:var(--ink)}
+.yes{color:var(--good);font-weight:600}.no{color:var(--ink-3)}
+.small{font-size:13px;color:var(--ink-2)}
+table.compare th.ours,table.compare td.ours{background:var(--accent-soft)}
+.steps{margin:0;padding-left:20px;display:grid;gap:4px;font-size:14px;color:var(--ink-2);max-width:80ch}
+.qs{margin:0;padding-left:18px;display:grid;gap:4px;font-size:14px}
+.yes-chip{background:var(--good-soft);color:var(--good)}
+.no-chip{background:var(--urgent-soft);color:var(--urgent)}
+.n-good{color:var(--good)}
+.updates{margin:0;padding:0;list-style:none;background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+.updates li{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--line);font-size:14px}
+.updates li:last-child{border-bottom:0}
+.when{color:var(--ink-3);font-size:13.5px}
+.about>summary{list-style:none;cursor:pointer}
+.about>summary::-webkit-details-marker{display:none}
+.about>summary h3{display:inline;border-bottom:1px dashed var(--line-2)}
+.about ul{margin:10px 0 0;padding-left:18px;display:grid;gap:6px;font-size:14px;color:var(--ink-2);max-width:80ch}
+.foot{font-size:12.5px;color:var(--ink-3)}
+/* chart */
+.chart{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px 16px 10px;display:grid;gap:8px}
+.chart svg{width:100%;height:auto}
+.chart .gl{stroke:var(--line)} .chart .ax{font:11.5px var(--sans);fill:var(--ink-3)}
+.b-urgent{fill:var(--urgent);background:var(--urgent)} .b-worth{fill:var(--worth);background:var(--worth)} .b-low{fill:var(--low);background:var(--low)}
+.chart figcaption{display:flex;gap:16px;font-size:12.5px;color:var(--ink-3)}
+.chart figcaption i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+/* focus */
+a:focus-visible,summary:focus-visible,tr:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+/* phones and small tablets */
+@media (max-width:860px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .rail{display:none}
+  .topbar{display:flex;align-items:center;gap:10px;position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line);padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  .topbar b{font-size:15px;white-space:nowrap}
+  .topbar select{flex:1;min-width:0;font:inherit;font-size:15px;padding:8px 10px;border:1px solid var(--line-2);border-radius:8px;background:var(--surface);color:var(--ink)}
+  main{padding-block:20px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  .tabs{top:calc(env(safe-area-inset-top,0px) + 58px)}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .k-value{font-size:23px}
+  table.compare th[scope="row"]{width:auto}
+}
+@media (prefers-reduced-motion: reduce){ *{transition:none!important} }
+@media print{
+  .rail,.topbar,.tabs{display:none!important}
+  .app{display:block} main{padding:0}
+  .view[hidden],.panel[hidden]{display:grid!important}
+  .act{break-inside:avoid}
+}
 
-      <div class="bar">
-        <div class="meta" id="site-meta"></div>
-        <div class="toggle" role="group" aria-label="Website" id="site-tabs"></div>
-      </div>
+:root,:root[data-theme="dark"],:root:not([data-theme="light"]){
+  --paper:#0f0f10; --surface:#18181a; --sunk:#222225; --ink:#f2efea; --ink-2:#c4bfb6; --ink-3:#9a948a; --line:#2a2a2e; --line-2:#3a3a3f;
+  --accent:#ff8a3d; --accent-soft:#3a2414; --urgent:#ff6b5e; --urgent-soft:#3a1916; --worth:#ffb547; --worth-soft:#36280f; --low:#a39e95; --low-soft:#26252a; --good:#5fd39a; --good-soft:#122a1f;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; --serif:var(--sans); --r:18px; color-scheme:dark }
+@media (min-width:861px){ .app{grid-template-columns:minmax(0,1fr) 240px} .rail{order:2;border-right:0;border-left:1px solid var(--line)} }
+@media (max-width:860px){ .topbar select{max-width:100%} .title-row{row-gap:6px} }
+.brand b{color:var(--accent)}
+.verdict{font-weight:600;letter-spacing:-.01em}
+.kpi{border-top:3px solid var(--line-2)} .kpi.urgent{border-top-color:var(--urgent)} .kpi.up{border-top-color:var(--good)} .kpi.down{border-top-color:var(--urgent)}
+.tabs{gap:6px;border-bottom:0;padding:6px 0}
+.tabs a{border:1px solid var(--line);border-radius:999px;padding:7px 14px;margin:0}
+.tabs a[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#1a0f06}
+.act{border-radius:16px} .act-body .do{border-radius:12px}
+.badge.urgent{color:#1a0f06}
+.demo-badge{display:inline-flex;align-items:center;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent);white-space:nowrap}
+.topbar .demo-badge{font-size:11px;padding:2px 8px}
+</style>
+<div class="app">
+<aside class="rail" aria-label="Sites">
+  <div class="brand"><b>Searchlight</b><span>Search and AI visibility, week by week</span><span class="demo-badge">Demo · sample data</span></div>
+  <nav>
+    <a class="nav" href="#overview" data-nav="overview"><span class="nm">Portfolio</span></a>
+    <p class="nav-label">Sites</p>
+    <a class="nav" href="#harborline-rentals-example" data-nav="harborline-rentals-example"><span class="nm">Harborline Rentals</span><span class="badge worth" title="Next up">2</span></a><a class="nav" href="#cedarpine-homes-example" data-nav="cedarpine-homes-example"><span class="nm">Cedar &amp; Pine Homes</span><span class="badge worth" title="Next up">1</span></a><a class="nav" href="#summitridge-pm-example" data-nav="summitridge-pm-example"><span class="nm">Summit Ridge Management</span><span class="badge urgent" title="Fix now">1</span></a>
+  </nav>
+  <div class="meta"><span>Sample data</span><span>Latest scan Dec 7, 2026</span></div>
+</aside>
+<div class="topbar"><b>Searchlight</b><span class="demo-badge">Demo · sample data</span><label class="sr" for="site-select" hidden>Site</label>
+  <select id="site-select" aria-label="Choose a site"><option value="overview">Portfolio</option><option value="harborline-rentals-example">Harborline Rentals</option><option value="cedarpine-homes-example">Cedar &amp; Pine Homes</option><option value="summitridge-pm-example">Summit Ridge Management</option></select></div>
+<main>
+<article class="view" id="v-overview" data-view="overview" aria-labelledby="h-overview">
+<header class="site-head">
+  <div class="title-row"><h1 id="h-overview">Portfolio overview</h1><span class="demo-badge">Demo · sample data</span></div>
+  <p class="verdict">1 urgent fix across 3 sites this week. Pick a site to see its action list.</p>
+</header>
+<div class="tbl"><table class="overview"><thead><tr><th>Site</th><th class="r">Fix now</th><th class="r">Next up</th><th class="r">Google clicks, 28 days</th><th class="r">Close to page 1</th><th class="r">AI mentions</th><th class="r">Search and AI crawlers</th></tr></thead><tbody><tr data-go="harborline-rentals-example"><td><a href="#harborline-rentals-example" class="site-link">Harborline Rentals</a><span class="pg">harborline-rentals.example</span></td>
+<td class="r"><span class="n n-zero">0</span></td>
+<td class="r"><span class="n n-worth">2</span></td>
+<td class="r">1,302 <span class="delta up">+14%</span></td>
+<td class="r">3</td>
+<td class="r">50%</td>
+<td class="r"><span class="state ok">All allowed</span></td></tr><tr data-go="cedarpine-homes-example"><td><a href="#cedarpine-homes-example" class="site-link">Cedar &amp; Pine Homes</a><span class="pg">cedarpine-homes.example</span></td>
+<td class="r"><span class="n n-zero">0</span></td>
+<td class="r"><span class="n n-worth">1</span></td>
+<td class="r">668 <span class="delta up">+11%</span></td>
+<td class="r">2</td>
+<td class="r">50%</td>
+<td class="r"><span class="state ok">All allowed</span></td></tr><tr data-go="summitridge-pm-example"><td><a href="#summitridge-pm-example" class="site-link">Summit Ridge Management</a><span class="pg">summitridge-pm.example</span></td>
+<td class="r"><span class="n n-urgent">1</span></td>
+<td class="r"><span class="n n-zero">0</span></td>
+<td class="r">–</td>
+<td class="r">–</td>
+<td class="r">–</td>
+<td class="r"><span class="state ok">All allowed</span></td></tr></tbody></table></div>
+<section class="block"><h3>Recent Google ranking updates</h3><p class="note">Traffic often swings during these and settles afterwards, so drops in these weeks are kept at low priority.</p><ul class="updates"><li><span class="strong">November 2026 core update</span><span class="when">Nov 10 to Nov 24</span></li></ul></section>
+<details class="block about"><summary><h3>How to read this</h3></summary>
+<ul>
+  <li><strong>Fix now</strong> means visitors or Google can't reach something important. <strong>Next up</strong> is a real improvement. <strong>Later</strong> is tidy-up work.</li>
+  <li>Priorities follow Google's own documentation. Each item shows its evidence: Strong, Medium, Weak or Hygiene.</li>
+  <li>Every week the scan reads robots.txt and the sitemap, checks every regular sitemap page (large collections are sampled), reviews the key pages linked from the homepage, and pulls 28 days of Google Search Console data.</li>
+  <li>Page comparisons show what a page does, not why it ranks. Treat differences as ideas to test.</li>
+</ul></details>
+<p class="foot">Sample data, latest scan dated Dec 7, 2026.</p>
+</article>
+<article class="view site" id="v-harborline-rentals-example" data-view="harborline-rentals-example" hidden aria-labelledby="h-harborline-rentals-example">
+<header class="site-head">
+  <div class="title-row"><h1 id="h-harborline-rentals-example">Harborline Rentals</h1><span class="host">harborline-rentals.example</span><span class="demo-badge">Demo · sample data</span></div>
+  <p class="verdict">No urgent fixes this week.</p><p class="sub-verdict">Worth doing: keywords close to page 1 and gaps against pages ranking above you. Search and AI tools can read the site.</p>
+  <div class="kpis">
+    <div class="kpi"><span class="k-label">Fix now</span><span class="k-value">0</span><span class="k-note">nothing urgent</span></div>
+    <div class="kpi worth"><span class="k-label">Next up</span><span class="k-value">2</span><span class="k-note">when there's time</span></div>
+    <div class="kpi"><span class="k-label">Later</span><span class="k-value">1</span><span class="k-note">tidy-ups</span></div>
+    <div class="kpi up"><span class="k-label">Google clicks</span><span class="k-value">1,302</span><span class="k-note">+14% vs previous 28 days</span></div>
+  </div>
+</header>
+<nav class="tabs" role="tablist" aria-label="Harborline Rentals sections"><a role="tab" href="#harborline-rentals-example.summary" data-tab="summary" aria-selected="true">Action plan</a><a role="tab" href="#harborline-rentals-example.search" data-tab="search" aria-selected="false">Search performance</a><a role="tab" href="#harborline-rentals-example.health" data-tab="health" aria-selected="false">Crawl & pages</a><a role="tab" href="#harborline-rentals-example.competitor" data-tab="competitor" aria-selected="false">Rivals</a><a role="tab" href="#harborline-rentals-example.ai" data-tab="ai" aria-selected="false">AI answers</a><a role="tab" href="#harborline-rentals-example.history" data-tab="history" aria-selected="false">Timeline</a></nav>
+<section class="panel" role="tabpanel" data-panel="summary"><div class="since"><p>Since the scan on Nov 30, 2026: <b>0</b> fixed, <b>0</b> new, <b>3</b> still open.</p></div>
 
-      <section class="card">
-        <div class="stats" id="stats"></div>
-      </section>
+<section class="group"><h3 class="g-worth">Next up <span class="count">2</span></h3><div class="acts"><details class="act t-worth">
+<summary><span class="dot" aria-hidden="true"></span><span class="act-title">3 searches are close to page 1</span><span class="act-meta"><span class="chip">Open since Oct 26</span><span class="chip ev" title="Large studies or Google data with caveats">Evidence: Medium</span></span></summary>
+<div class="act-body">
+  <p><strong>Why it matters.</strong> These searches show the site at positions 8 to 20. Small improvements to the page usually move them onto page 1.</p>
+  <p class="do"><strong>What to do.</strong> Strengthen each page for its search: answer the question in the first paragraph, add a short FAQ, and link to it from related pages.</p>
+  <div class="pages"><p class="sub">3 pages</p><ul><li>&quot;bayport property management&quot; → /property-management (position 9.4)</li><li>&quot;tenant screening bayport&quot; → /tenant-screening (position 11.8)</li><li>&quot;rental homes harbor district&quot; → /rentals (position 12.6)</li></ul></div>
+  <p class="ref">From Google Search Console</p>
+</div></details><details class="act t-worth">
+<summary><span class="dot" aria-hidden="true"></span><span class="act-title">1 tracked search has clear gaps against the pages ranking above</span><span class="act-meta"><span class="chip">Open since Oct 26</span><span class="chip ev" title="A hint to check, not a rule">Evidence: Weak</span></span></summary>
+<div class="act-body">
+  <p><strong>Why it matters.</strong> Your page was compared with pages that rank above it. These are the things most of them have and yours doesn&#39;t.</p>
+  <p class="do"><strong>What to do.</strong> Start with the searches closest to page 1. Open Rivals for the side-by-side.</p>
+  <div class="pages"><p class="sub">2 pages</p><ul><li>&quot;tenant screening bayport&quot;: no FAQ section</li><li>&quot;tenant screening bayport&quot;: fees not shown</li></ul></div>
+  
+</div></details></div></section>
 
-      <section id="story"></section>
+<details class="group low-group"><summary><h3>Later <span class="count">1</span></h3><span class="hint">Tidy-ups that can wait</span></summary><div class="acts"><details class="act t-low">
+<summary><span class="dot" aria-hidden="true"></span><span class="act-title">Sitemap lists 2 pages that are set to stay out of Google</span><span class="act-meta"><span class="chip">Open since Oct 26</span><span class="chip ev" title="Good practice, not a ranking lever">Evidence: Hygiene</span></span></summary>
+<div class="act-body">
+  <p><strong>Why it matters.</strong> These pages are correctly marked noindex (for example thank-you pages). Listing them doesn&#39;t hurt rankings.</p>
+  <p class="do"><strong>What to do.</strong> Keep the noindex. When convenient, leave these pages out of the sitemap.</p>
+  <div class="pages"><p class="sub">2 pages</p><ul><li>/thank-you</li><li>/owner-portal-login</li></ul></div>
+  
+</div></details></div></details>
+<section class="group"><h3 class="g-ok">Looking good <span class="count">2</span></h3><ul class="passed"><li><strong>All search and AI-answer crawlers can read the site.</strong> robots.txt allows Googlebot, Bingbot, OAI-SearchBot, Claude-SearchBot, PerplexityBot and Applebot.</li><li><strong>Every sitemap page we checked loads (64 pages).</strong> Every page in the sitemap answered normally.</li></ul></section></section>
+<section class="panel" role="tabpanel" data-panel="search" hidden><div class="kpis">
+  <div class="kpi up"><span class="k-label">Clicks from Google</span><span class="k-value">1,302</span><span class="k-note">+14% vs previous 28 days</span></div>
+  <div class="kpi up"><span class="k-label">Times shown</span><span class="k-value">40,362</span><span class="k-note">+18%</span></div>
+  <div class="kpi up"><span class="k-label">Average position</span><span class="k-value">12.8</span><span class="k-note">-0.6, lower is better</span></div>
+  <div class="kpi"><span class="k-label">New searches</span><span class="k-value">22</span><span class="k-note">showing the site this period</span></div>
+</div>
+<p class="note">Nov 7, 2026 to Dec 4, 2026, compared with the 28 days before. Google's data lags about 3 days and hides some rare searches for privacy.</p>
+<section class="block"><h3>In Google's index</h3>
+<p class="note">Google's own answer, page by page, for the 8 pages that should be indexed (key pages and regular sitemap pages that load and aren't noindex). 8 are indexed.</p>
+<ul class="states"><li><span class="strong">8</span> Submitted and indexed</li></ul>
+<p class="note">Every page checked is in Google's index.</p>
+</section>
+<section class="block"><h3>Top searches</h3><div class="tbl"><table><thead><tr><th>Search</th><th class="r">Clicks</th><th class="r">Shown</th><th class="r">Click rate</th><th class="r">Position</th></tr></thead><tbody><tr><td><span class="q">harborline rentals</span></td><td class="r">410</td><td class="r">1,900</td><td class="r">21.6%</td><td class="r">1.2</td></tr><tr><td><span class="q">bayport property management</span></td><td class="r">174</td><td class="r">4,100</td><td class="r">4.2%</td><td class="r">6.8</td></tr><tr><td><span class="q">homes for rent bayport</span></td><td class="r">96</td><td class="r">5,200</td><td class="r">1.8%</td><td class="r">8.9</td></tr><tr><td><span class="q">property manager near me</span></td><td class="r">38</td><td class="r">3,900</td><td class="r">1.0%</td><td class="r">12.4</td></tr><tr><td><span class="q">bayport rentals</span></td><td class="r">71</td><td class="r">2,600</td><td class="r">2.7%</td><td class="r">7.1</td></tr><tr><td><span class="q">tenant screening bayport</span></td><td class="r">9</td><td class="r">940</td><td class="r">1.0%</td><td class="r">11.8</td></tr></tbody></table></div></section>
+<section class="block"><h3>Close to page 1</h3><p class="note">Average position 8–20. The quickest gains usually come from these.</p><div class="tbl"><table><thead><tr><th>Search and page</th><th class="r">Position</th><th class="r">Shown</th><th class="r">Clicks</th></tr></thead><tbody><tr><td><span class="q">bayport property management</span><span class="pg">/property-management</span></td><td class="r">9.4</td><td class="r">2,210</td><td class="r">38</td></tr><tr><td><span class="q">tenant screening bayport</span><span class="pg">/tenant-screening</span></td><td class="r">11.8</td><td class="r">940</td><td class="r">9</td></tr><tr><td><span class="q">rental homes harbor district</span><span class="pg">/rentals</span></td><td class="r">12.6</td><td class="r">1,320</td><td class="r">14</td></tr></tbody></table></div></section>
+</section>
+<section class="panel" role="tabpanel" data-panel="health" hidden><div class="kpis">
+  <div class="kpi up"><span class="k-label">Search and AI crawlers</span><span class="k-value">All allowed</span><span class="k-note">8 checked in robots.txt</span></div>
+  <div class="kpi"><span class="k-label">Sitemap pages</span><span class="k-value">76</span><span class="k-note">listed in the sitemap</span></div>
+  <div class="kpi"><span class="k-label">Pages checked</span><span class="k-value">12</span><span class="k-note">12 load fine</span></div>
+  <div class="kpi up"><span class="k-label">In Google's index</span><span class="k-value">8/8</span><span class="k-note">pages that should be indexed</span></div>
+  <div class="kpi"><span class="k-label">Key pages</span><span class="k-value">6/6</span><span class="k-note">linked from the homepage, loaded</span></div>
+</div>
+<p class="note">Checked all regular sitemap pages.</p>
+<section class="block"><h3>Crawler access</h3><p class="note">Search and AI-answer crawlers decide whether the site can appear in Google, Bing, ChatGPT, Claude and Perplexity. Training-only crawlers don't affect that.</p>
+<div class="tbl"><table><thead><tr><th>Crawler</th><th>What it powers</th><th class="r">Access</th></tr></thead><tbody><tr><td><span class="strong">Googlebot</span><span class="pg">Google</span></td><td>Google Search, AI Overviews and AI Mode</td><td class="r"><span class="state ok">Allowed</span></td></tr><tr><td><span class="strong">Bingbot</span><span class="pg">Microsoft</span></td><td>Bing and Copilot; also feeds ChatGPT search</td><td class="r"><span class="state ok">Allowed</span></td></tr><tr><td><span class="strong">OAI-SearchBot</span><span class="pg">OpenAI</span></td><td>ChatGPT search answers</td><td class="r"><span class="state ok">Allowed</span></td></tr><tr><td><span class="strong">ChatGPT-User</span><span class="pg">OpenAI</span></td><td>Pages ChatGPT opens for a user</td><td class="r"><span class="state ok">Allowed</span></td></tr><tr><td><span class="strong">Claude-SearchBot</span><span class="pg">Anthropic</span></td><td>Claude search answers</td><td class="r"><span class="state ok">Allowed</span></td></tr><tr><td><span class="strong">Claude-User</span><span class="pg">Anthropic</span></td><td>Pages Claude opens for a user</td><td class="r"><span class="state ok">Allowed</span></td></tr><tr><td><span class="strong">PerplexityBot</span><span class="pg">Perplexity</span></td><td>Perplexity answers</td><td class="r"><span class="state ok">Allowed</span></td></tr><tr><td><span class="strong">Applebot</span><span class="pg">Apple</span></td><td>Siri and Spotlight</td><td class="r"><span class="state ok">Allowed</span></td></tr><tr class="divider"><td colspan="3">Training only</td></tr><tr><td><span class="strong">GPTBot</span><span class="pg">OpenAI</span></td><td>Model training only</td><td class="r"><span class="state ok">Allowed</span></td></tr><tr><td><span class="strong">ClaudeBot</span><span class="pg">Anthropic</span></td><td>Model training only</td><td class="r"><span class="state ok">Allowed</span></td></tr><tr><td><span class="strong">Google-Extended</span><span class="pg">Google</span></td><td>Gemini training and Gemini app grounding</td><td class="r"><span class="state ok">Allowed</span></td></tr><tr><td><span class="strong">CCBot</span><span class="pg">Common Crawl</span></td><td>Public dataset used for training</td><td class="r"><span class="state ok">Allowed</span></td></tr></tbody></table></div></section>
+<section class="block"><h3>Key pages</h3><p class="note">The homepage and the pages its menu links to first. Highlighted values are worth a look.</p>
+<div class="tbl"><table><thead><tr><th>Page</th><th class="r">Status</th><th class="r">Title length</th><th class="r">Words</th><th class="r">Structured data</th><th class="r">Images without alt</th></tr></thead><tbody><tr><td><span class="pg strong">/</span><span class="pg">Harborline Rentals | Bayport Property Management</span></td>
+<td class="r">OK</td>
+<td class="r">48</td>
+<td class="r">980</td>
+<td class="r">2</td>
+<td class="r">0</td></tr><tr><td><span class="pg strong">/property-management</span><span class="pg">Property Management in Bayport | Harborline</span></td>
+<td class="r">OK</td>
+<td class="r">43</td>
+<td class="r">640</td>
+<td class="r">2</td>
+<td class="r">0</td></tr><tr><td><span class="pg strong">/rentals</span><span class="pg">Homes for Rent in Bayport | Harborline</span></td>
+<td class="r">OK</td>
+<td class="r">38</td>
+<td class="r">410</td>
+<td class="r">2</td>
+<td class="r">0</td></tr><tr><td><span class="pg strong">/tenant-screening</span><span class="pg">Tenant Screening | Harborline Rentals</span></td>
+<td class="r">OK</td>
+<td class="r">37</td>
+<td class="r">520</td>
+<td class="r">2</td>
+<td class="r"><span class="flag">2</span></td></tr><tr><td><span class="pg strong">/pricing</span><span class="pg">Management Fees | Harborline Rentals</span></td>
+<td class="r">OK</td>
+<td class="r">36</td>
+<td class="r">640</td>
+<td class="r">2</td>
+<td class="r">0</td></tr><tr><td><span class="pg strong">/about</span><span class="pg">About Us | Harborline Rentals</span></td>
+<td class="r">OK</td>
+<td class="r">29</td>
+<td class="r">640</td>
+<td class="r">1</td>
+<td class="r">0</td></tr></tbody></table></div></section></section>
+<section class="panel" role="tabpanel" data-panel="competitor" hidden><p class="note lead-note">For each search, your page that Google shows is compared with pages ranking above it. The gaps are ideas to test, not proof of why a page ranks: links, reviews and reputation matter too, and a page check can't see those.</p><section class="search-card">
+<header><h3>"tenant screening bayport"</h3><p class="note">Your page is at position <b>11.8</b> in Google (28-day average), shown 940 times, 9 clicks.</p></header>
+<div class="gaps"><p class="sub">What the pages above have that yours doesn't</p><ul><li>A short FAQ section (both pages above have one)</li><li>Screening fees shown on the page (both pages above show them)</li></ul></div>
+<p class="strengths"><b>Where yours is ahead:</b> Your page loads faster than both.</p>
+<details class="detail"><summary>See the side-by-side</summary>
+<div class="tbl"><table class="compare"><tr><th></th><th class="ours">Harborline Rentals<span class="pg">/tenant-screening</span></th><th>bayport-pm-group.example<span class="pg">/screening</span></th><th>keystone-rentals.example<span class="pg">/tenant-screening-bayport</span></th></tr><tbody>
+<tr><th scope="row">Search words in the title</th><td class="ours"><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td></tr>
+<tr><th scope="row">Search words in the main heading</th><td class="ours"><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td></tr>
+<tr><th scope="row">Search words in the address</th><td class="ours"><span class="no">No</span></td><td><span class="no">No</span></td><td><span class="yes">Yes</span></td></tr>
+<tr><th scope="row">Words on the page</th><td class="ours">520</td><td>1,240</td><td>1,010</td></tr>
+<tr><th scope="row">Sections (sub-headings)</th><td class="ours">4</td><td>6</td><td>6</td></tr>
+<tr><th scope="row">FAQ</th><td class="ours"><span class="no">No</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td></tr>
+<tr><th scope="row">Fees or pricing shown</th><td class="ours"><span class="no">No</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td></tr>
+<tr><th scope="row">Reviews or testimonials</th><td class="ours"><span class="no">No</span></td><td><span class="yes">Yes</span></td><td><span class="no">No</span></td></tr>
+<tr><th scope="row">Mentions of the place</th><td class="ours">2</td><td>4</td><td>4</td></tr>
+<tr><th scope="row">Business details for Google (structured data)</th><td class="ours"><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td></tr>
+<tr><th scope="row">Title</th><td class="ours"><span class="small">Tenant Screening | Harborline Rentals</span></td><td><span class="small">Tenant Screening in Bayport | Bayport PM Group</span></td><td><span class="small">Bayport Tenant Screening | Keystone</span></td></tr>
+</tbody></table></div>
+<p class="note">Competitor pages: pages ranking above yours in Google.</p>
+</details>
+</section><details class="block detail"><summary><h3>Homepage vs bayport-pm-group.example</h3></summary>
+<div class="tbl"><table class="compare"><thead><tr><th></th><th>Harborline Rentals</th><th>bayport-pm-group.example</th></tr></thead><tbody>
+<tr><th scope="row">Title</th><td>Harborline Rentals | Bayport Property Management</td><td>Bayport PM Group | Property Management</td></tr>
+<tr><th scope="row">Main heading</th><td>Harborline Rentals</td><td>Bayport PM Group</td></tr>
+<tr><th scope="row">Words on page</th><td>980</td><td>1,420</td></tr>
+<tr><th scope="row">FAQ section</th><td>Yes</td><td>Yes</td></tr>
+<tr><th scope="row">Structured data Google can read</th><td>RealEstateAgent, WebSite</td><td>LocalBusiness, FAQPage</td></tr>
+<tr><th scope="row">Load time in this scan</th><td>420 ms</td><td>1,310 ms</td></tr>
+</tbody></table></div></details></section>
+<section class="panel" role="tabpanel" data-panel="ai" hidden><p class="note lead-note">Two signals: who AI apps recommend (from a weekly spot-check of real questions) and how many visitors AI assistants send (from analytics). Crawler access is under Crawl &amp; pages.</p>
+<div class="kpis">
+  <div class="kpi up"><span class="k-label">Mentioned in</span><span class="k-value">50%</span><span class="k-note">of 12 AI answers (last 28 days)</span></div>
+  <div class="kpi"><span class="k-label">Average position</span><span class="k-value">#2.4</span><span class="k-note">when AI lists companies</span></div>
+  <div class="kpi"><span class="k-label">Questions checked</span><span class="k-value">3</span><span class="k-note">last logged Dec 7</span></div>
+</div>
+<section class="block"><h3>Answer by question</h3><p class="note">Worst first. Each AI app's most recent answer is shown.</p>
+<div class="tbl"><table><thead><tr><th>Question</th><th class="r">Mentioned</th><th class="r">Best position</th><th>Latest answers</th></tr></thead><tbody><tr><td><span class="q">Which Bayport property management company has the lowest fees?</span></td><td class="r"><span class="n n-worth">1/4</span></td><td class="r">#4</td><td><span class="chip yes-chip">ChatGPT: #4</span> <span class="chip no-chip">Claude: not mentioned</span> <span class="chip no-chip">Gemini: not mentioned</span> <span class="chip no-chip">Perplexity: not mentioned</span></td></tr><tr><td><span class="q">Who handles tenant screening for landlords in Bayport?</span></td><td class="r"><span class="n n-worth">2/4</span></td><td class="r">#3</td><td><span class="chip yes-chip">ChatGPT: #3</span> <span class="chip yes-chip">Claude: #4</span> <span class="chip no-chip">Gemini: not mentioned</span> <span class="chip no-chip">Perplexity: not mentioned</span></td></tr><tr><td><span class="q">Who are the best property managers in Bayport?</span></td><td class="r"><span class="n n-worth">3/4</span></td><td class="r">#2</td><td><span class="chip yes-chip">ChatGPT: #2</span> <span class="chip yes-chip">Claude: #3</span> <span class="chip yes-chip">Gemini: #4</span> <span class="chip no-chip">Perplexity: not mentioned</span></td></tr></tbody></table></div><p class="note">Weekly mention rate: 11-02 50% · 11-09 33% · 11-16 42% · 11-23 50% · 11-30 58% · 12-07 58%</p></section>
+<section class="block"><h3>Who AI mentions instead</h3><p class="note">Other companies named in the same answers. These are the brands to study for AI visibility.</p><ul class="states"><li><span class="strong">7×</span> Bayport PM Group</li><li><span class="strong">5×</span> Keystone Rentals</li><li><span class="strong">3×</span> Tidewater Homes</li></ul></section><section class="block"><h3>Visits from AI assistants</h3>
+<div class="kpis">
+  <div class="kpi up"><span class="k-label">AI visits</span><span class="k-value">107</span><span class="k-note">+14% vs previous 28 days</span></div>
+  <div class="kpi"><span class="k-label">Share of all visits</span><span class="k-value">1.1%</span><span class="k-note">of 10,120 visits</span></div>
+  <div class="kpi"><span class="k-label">Key events from AI</span><span class="k-value">6</span><span class="k-note">form fills, calls and other goals</span></div>
+</div>
+<div class="tbl"><table><thead><tr><th>Assistant</th><th class="r">Visits, 28 days</th><th class="r">28 days before</th><th class="r">Key events</th></tr></thead><tbody><tr><td><span class="strong">ChatGPT</span><span class="pg">chatgpt.com</span></td><td class="r">62</td><td class="r">52</td><td class="r">3</td></tr><tr><td><span class="strong">Perplexity</span><span class="pg">perplexity.ai</span></td><td class="r">20</td><td class="r">12</td><td class="r">1</td></tr><tr><td><span class="strong">Gemini</span><span class="pg">gemini.google.com</span></td><td class="r">15</td><td class="r">14</td><td class="r">0</td></tr><tr><td><span class="strong">Copilot</span><span class="pg">copilot.microsoft.com</span></td><td class="r">4</td><td class="r">5</td><td class="r">0</td></tr></tbody></table></div>
+<p class="note">From Google Analytics. Clicks from Google's AI Overviews count as Google search, and some app visits arrive without a referrer, so this undercounts.</p></section></section>
+<section class="panel" role="tabpanel" data-panel="history" hidden><figure class="chart"><svg viewBox="0 0 680 200" role="img" aria-label="Open items per weekly scan. Latest: 0 fix now, 2 next up, 1 later"><line x1="36" x2="672" y1="164" y2="164" class="gl"/><text x="28" y="168" text-anchor="end" class="ax">0</text><line x1="36" x2="672" y1="134.4" y2="134.4" class="gl"/><text x="28" y="138.4" text-anchor="end" class="ax">1</text><line x1="36" x2="672" y1="104.8" y2="104.8" class="gl"/><text x="28" y="108.8" text-anchor="end" class="ax">2</text><line x1="36" x2="672" y1="75.2" y2="75.2" class="gl"/><text x="28" y="79.2" text-anchor="end" class="ax">3</text><line x1="36" x2="672" y1="45.599999999999994" y2="45.599999999999994" class="gl"/><text x="28" y="49.599999999999994" text-anchor="end" class="ax">4</text><line x1="36" x2="672" y1="16" y2="16" class="gl"/><text x="28" y="20" text-anchor="end" class="ax">5</text><rect x="63.4" y="134.4" width="36.0" height="28.6" class="b-urgent" rx="2"><title>Fix now: 1</title></rect><rect x="63.4" y="75.2" width="36.0" height="58.2" class="b-worth" rx="2"><title>Next up: 2</title></rect><rect x="63.4" y="45.6" width="36.0" height="28.6" class="b-low" rx="2"><title>Later: 1</title></rect><text x="81.4" y="182" text-anchor="middle" class="ax">Oct 26</text><rect x="154.3" y="104.8" width="36.0" height="58.2" class="b-urgent" rx="2"><title>Fix now: 2</title></rect><rect x="154.3" y="45.6" width="36.0" height="58.2" class="b-worth" rx="2"><title>Next up: 2</title></rect><rect x="154.3" y="16.0" width="36.0" height="28.6" class="b-low" rx="2"><title>Later: 1</title></rect><text x="172.3" y="182" text-anchor="middle" class="ax">Nov 2</text><rect x="245.1" y="104.8" width="36.0" height="58.2" class="b-urgent" rx="2"><title>Fix now: 2</title></rect><rect x="245.1" y="45.6" width="36.0" height="58.2" class="b-worth" rx="2"><title>Next up: 2</title></rect><rect x="245.1" y="16.0" width="36.0" height="28.6" class="b-low" rx="2"><title>Later: 1</title></rect><text x="263.1" y="182" text-anchor="middle" class="ax">Nov 9</text><rect x="336.0" y="104.8" width="36.0" height="58.2" class="b-urgent" rx="2"><title>Fix now: 2</title></rect><rect x="336.0" y="45.6" width="36.0" height="58.2" class="b-worth" rx="2"><title>Next up: 2</title></rect><rect x="336.0" y="16.0" width="36.0" height="28.6" class="b-low" rx="2"><title>Later: 1</title></rect><text x="354.0" y="182" text-anchor="middle" class="ax">Nov 16</text><rect x="426.9" y="104.8" width="36.0" height="58.2" class="b-worth" rx="2"><title>Next up: 2</title></rect><rect x="426.9" y="75.2" width="36.0" height="28.6" class="b-low" rx="2"><title>Later: 1</title></rect><text x="444.9" y="182" text-anchor="middle" class="ax">Nov 23</text><rect x="517.7" y="104.8" width="36.0" height="58.2" class="b-worth" rx="2"><title>Next up: 2</title></rect><rect x="517.7" y="75.2" width="36.0" height="28.6" class="b-low" rx="2"><title>Later: 1</title></rect><text x="535.7" y="182" text-anchor="middle" class="ax">Nov 30</text><rect x="608.6" y="104.8" width="36.0" height="58.2" class="b-worth" rx="2"><title>Next up: 2</title></rect><rect x="608.6" y="75.2" width="36.0" height="28.6" class="b-low" rx="2"><title>Later: 1</title></rect><text x="626.6" y="182" text-anchor="middle" class="ax">Dec 7</text></svg>
+<figcaption><span><i class="b-urgent"></i>Fix now</span><span><i class="b-worth"></i>Next up</span><span><i class="b-low"></i>Later</span></figcaption></figure><section class="block"><h3>Weekly scans</h3><div class="tbl"><table><thead><tr><th>Scan</th><th class="r">Fix now</th><th class="r">Next up</th><th class="r">Later</th><th class="r">Google clicks (28 days)</th></tr></thead><tbody><tr><td>Dec 7, 2026</td><td class="r">0</td><td class="r">2</td><td class="r">1</td><td class="r">1,302</td></tr><tr><td>Nov 30, 2026</td><td class="r">0</td><td class="r">2</td><td class="r">1</td><td class="r">1,236</td></tr><tr><td>Nov 23, 2026</td><td class="r">0</td><td class="r">2</td><td class="r">1</td><td class="r">1,144</td></tr><tr><td>Nov 16, 2026</td><td class="r">2</td><td class="r">2</td><td class="r">1</td><td class="r">1,098</td></tr><tr><td>Nov 9, 2026</td><td class="r">2</td><td class="r">2</td><td class="r">1</td><td class="r">1,162</td></tr><tr><td>Nov 2, 2026</td><td class="r">2</td><td class="r">2</td><td class="r">1</td><td class="r">1,215</td></tr><tr><td>Oct 26, 2026</td><td class="r">1</td><td class="r">2</td><td class="r">1</td><td class="r">1,180</td></tr></tbody></table></div></section></section>
+<p class="foot">Sample scan dated Dec 7, 2026. Made-up data for a demo; no real site was checked.</p>
+</article>
+<article class="view site" id="v-cedarpine-homes-example" data-view="cedarpine-homes-example" hidden aria-labelledby="h-cedarpine-homes-example">
+<header class="site-head">
+  <div class="title-row"><h1 id="h-cedarpine-homes-example">Cedar &amp; Pine Homes</h1><span class="host">cedarpine-homes.example</span><span class="demo-badge">Demo · sample data</span></div>
+  <p class="verdict">No urgent fixes this week.</p><p class="sub-verdict">Worth doing: keywords close to page 1. Search and AI tools can read the site.</p>
+  <div class="kpis">
+    <div class="kpi"><span class="k-label">Fix now</span><span class="k-value">0</span><span class="k-note">nothing urgent</span></div>
+    <div class="kpi worth"><span class="k-label">Next up</span><span class="k-value">1</span><span class="k-note">when there's time</span></div>
+    <div class="kpi"><span class="k-label">Later</span><span class="k-value">1</span><span class="k-note">tidy-ups</span></div>
+    <div class="kpi up"><span class="k-label">Google clicks</span><span class="k-value">668</span><span class="k-note">+11% vs previous 28 days</span></div>
+  </div>
+</header>
+<nav class="tabs" role="tablist" aria-label="Cedar &amp; Pine Homes sections"><a role="tab" href="#cedarpine-homes-example.summary" data-tab="summary" aria-selected="true">Action plan</a><a role="tab" href="#cedarpine-homes-example.search" data-tab="search" aria-selected="false">Search performance</a><a role="tab" href="#cedarpine-homes-example.health" data-tab="health" aria-selected="false">Crawl & pages</a><a role="tab" href="#cedarpine-homes-example.ai" data-tab="ai" aria-selected="false">AI answers</a><a role="tab" href="#cedarpine-homes-example.history" data-tab="history" aria-selected="false">Timeline</a></nav>
+<section class="panel" role="tabpanel" data-panel="summary"><div class="since"><p>Since the scan on Nov 30, 2026: <b>1</b> fixed, <b>0</b> new, <b>2</b> still open.</p><ul class="fixed"><li>2 pages are getting fewer clicks from Google</li></ul></div>
 
-      <h2>Top actions</h2>
-      <div class="top3" id="top3"></div>
+<section class="group"><h3 class="g-worth">Next up <span class="count">1</span></h3><div class="acts"><details class="act t-worth">
+<summary><span class="dot" aria-hidden="true"></span><span class="act-title">2 searches are close to page 1</span><span class="act-meta"><span class="chip">Open since Nov 2</span><span class="chip ev" title="Large studies or Google data with caveats">Evidence: Medium</span></span></summary>
+<div class="act-body">
+  <p><strong>Why it matters.</strong> These searches show the site at positions 8 to 20.</p>
+  <p class="do"><strong>What to do.</strong> Strengthen each page for its search and link to it from related pages.</p>
+  <div class="pages"><p class="sub">2 pages</p><ul><li>&quot;millbrook property management&quot; → / (position 8.7)</li><li>&quot;millbrook landlord services&quot; → /services (position 13.2)</li></ul></div>
+  <p class="ref">From Google Search Console</p>
+</div></details></div></section>
 
-      <h2>Can search and AI tools read the site?</h2>
-      <div class="card"><div class="crawlers" id="crawlers"></div></div>
+<details class="group low-group"><summary><h3>Later <span class="count">1</span></h3><span class="hint">Tidy-ups that can wait</span></summary><div class="acts"><details class="act t-low">
+<summary><span class="dot" aria-hidden="true"></span><span class="act-title">The homepage&#39;s main address isn&#39;t in the sitemap</span><span class="act-meta"><span class="chip">Open since Nov 2</span><span class="chip ev" title="Documented by Google or the AI companies">Evidence: Strong</span></span></summary>
+<div class="act-body">
+  <p><strong>Why it matters.</strong> The sitemap doesn&#39;t list /. Google will still find the homepage, but the sitemap should list the address you want shown.</p>
+  <p class="do"><strong>What to do.</strong> List the homepage as / in the sitemap.</p>
+  
+  
+</div></details></div></details>
+<section class="group"><h3 class="g-ok">Looking good <span class="count">1</span></h3><ul class="passed"><li><strong>All search and AI-answer crawlers can read the site.</strong> robots.txt allows every search and AI-answer crawler. Training-only bots blocked: GPTBot, CCBot. That&#39;s a policy choice.</li></ul></section></section>
+<section class="panel" role="tabpanel" data-panel="search" hidden><div class="kpis">
+  <div class="kpi up"><span class="k-label">Clicks from Google</span><span class="k-value">668</span><span class="k-note">+11% vs previous 28 days</span></div>
+  <div class="kpi up"><span class="k-label">Times shown</span><span class="k-value">20,708</span><span class="k-note">+15%</span></div>
+  <div class="kpi up"><span class="k-label">Average position</span><span class="k-value">13.5</span><span class="k-note">-0.5, lower is better</span></div>
+  <div class="kpi"><span class="k-label">New searches</span><span class="k-value">26</span><span class="k-note">showing the site this period</span></div>
+</div>
+<p class="note">Nov 7, 2026 to Dec 4, 2026, compared with the 28 days before. Google's data lags about 3 days and hides some rare searches for privacy.</p>
+<section class="block"><h3>In Google's index</h3>
+<p class="note">Google's own answer, page by page, for the 6 pages that should be indexed (key pages and regular sitemap pages that load and aren't noindex). 6 are indexed.</p>
+<ul class="states"><li><span class="strong">6</span> Submitted and indexed</li></ul>
+<p class="note">Every page checked is in Google's index.</p>
+</section>
+<section class="block"><h3>Top searches</h3><div class="tbl"><table><thead><tr><th>Search</th><th class="r">Clicks</th><th class="r">Shown</th><th class="r">Click rate</th><th class="r">Position</th></tr></thead><tbody><tr><td><span class="q">cedar and pine homes</span></td><td class="r">240</td><td class="r">900</td><td class="r">26.7%</td><td class="r">1.1</td></tr><tr><td><span class="q">millbrook rentals</span></td><td class="r">88</td><td class="r">3,100</td><td class="r">2.8%</td><td class="r">7.4</td></tr><tr><td><span class="q">millbrook property management</span></td><td class="r">31</td><td class="r">1,830</td><td class="r">1.7%</td><td class="r">8.7</td></tr><tr><td><span class="q">houses for rent millbrook</span></td><td class="r">54</td><td class="r">4,200</td><td class="r">1.3%</td><td class="r">9.8</td></tr></tbody></table></div></section>
+<section class="block"><h3>Close to page 1</h3><p class="note">Average position 8–20. The quickest gains usually come from these.</p><div class="tbl"><table><thead><tr><th>Search and page</th><th class="r">Position</th><th class="r">Shown</th><th class="r">Clicks</th></tr></thead><tbody><tr><td><span class="q">millbrook property management</span><span class="pg">/</span></td><td class="r">8.7</td><td class="r">1,830</td><td class="r">31</td></tr><tr><td><span class="q">millbrook landlord services</span><span class="pg">/services</span></td><td class="r">13.2</td><td class="r">520</td><td class="r">4</td></tr></tbody></table></div></section>
+</section>
+<section class="panel" role="tabpanel" data-panel="health" hidden><div class="kpis">
+  <div class="kpi up"><span class="k-label">Search and AI crawlers</span><span class="k-value">All allowed</span><span class="k-note">8 checked in robots.txt</span></div>
+  <div class="kpi"><span class="k-label">Sitemap pages</span><span class="k-value">38</span><span class="k-note">listed in the sitemap</span></div>
+  <div class="kpi"><span class="k-label">Pages checked</span><span class="k-value">8</span><span class="k-note">8 load fine</span></div>
+  <div class="kpi up"><span class="k-label">In Google's index</span><span class="k-value">6/6</span><span class="k-note">pages that should be indexed</span></div>
+  <div class="kpi"><span class="k-label">Key pages</span><span class="k-value">5/5</span><span class="k-note">linked from the homepage, loaded</span></div>
+</div>
+<p class="note">Checked all regular sitemap pages.</p>
+<section class="block"><h3>Crawler access</h3><p class="note">Search and AI-answer crawlers decide whether the site can appear in Google, Bing, ChatGPT, Claude and Perplexity. Training-only crawlers don't affect that.</p>
+<div class="tbl"><table><thead><tr><th>Crawler</th><th>What it powers</th><th class="r">Access</th></tr></thead><tbody><tr><td><span class="strong">Googlebot</span><span class="pg">Google</span></td><td>Google Search, AI Overviews and AI Mode</td><td class="r"><span class="state ok">Allowed</span></td></tr><tr><td><span class="strong">Bingbot</span><span class="pg">Microsoft</span></td><td>Bing and Copilot; also feeds ChatGPT search</td><td class="r"><span class="state ok">Allowed</span></td></tr><tr><td><span class="strong">OAI-SearchBot</span><span class="pg">OpenAI</span></td><td>ChatGPT search answers</td><td class="r"><span class="state ok">Allowed</span></td></tr><tr><td><span class="strong">ChatGPT-User</span><span class="pg">OpenAI</span></td><td>Pages ChatGPT opens for a user</td><td class="r"><span class="state ok">Allowed</span></td></tr><tr><td><span class="strong">Claude-SearchBot</span><span class="pg">Anthropic</span></td><td>Claude search answers</td><td class="r"><span class="state ok">Allowed</span></td></tr><tr><td><span class="strong">Claude-User</span><span class="pg">Anthropic</span></td><td>Pages Claude opens for a user</td><td class="r"><span class="state ok">Allowed</span></td></tr><tr><td><span class="strong">PerplexityBot</span><span class="pg">Perplexity</span></td><td>Perplexity answers</td><td class="r"><span class="state ok">Allowed</span></td></tr><tr><td><span class="strong">Applebot</span><span class="pg">Apple</span></td><td>Siri and Spotlight</td><td class="r"><span class="state ok">Allowed</span></td></tr><tr class="divider"><td colspan="3">Training only</td></tr><tr><td><span class="strong">GPTBot</span><span class="pg">OpenAI</span></td><td>Model training only</td><td class="r"><span class="state muted">Blocked</span></td></tr><tr><td><span class="strong">ClaudeBot</span><span class="pg">Anthropic</span></td><td>Model training only</td><td class="r"><span class="state ok">Allowed</span></td></tr><tr><td><span class="strong">Google-Extended</span><span class="pg">Google</span></td><td>Gemini training and Gemini app grounding</td><td class="r"><span class="state ok">Allowed</span></td></tr><tr><td><span class="strong">CCBot</span><span class="pg">Common Crawl</span></td><td>Public dataset used for training</td><td class="r"><span class="state muted">Blocked</span></td></tr></tbody></table></div></section>
+<section class="block"><h3>Key pages</h3><p class="note">The homepage and the pages its menu links to first. Highlighted values are worth a look.</p>
+<div class="tbl"><table><thead><tr><th>Page</th><th class="r">Status</th><th class="r">Title length</th><th class="r">Words</th><th class="r">Structured data</th><th class="r">Images without alt</th></tr></thead><tbody><tr><td><span class="pg strong">/</span><span class="pg">Cedar &amp; Pine Homes | Millbrook Rentals and Management</span></td>
+<td class="r">OK</td>
+<td class="r">53</td>
+<td class="r">720</td>
+<td class="r">2</td>
+<td class="r">0</td></tr><tr><td><span class="pg strong">/services</span><span class="pg">Landlord Services | Cedar &amp; Pine</span></td>
+<td class="r">OK</td>
+<td class="r">32</td>
+<td class="r">640</td>
+<td class="r">2</td>
+<td class="r">0</td></tr><tr><td><span class="pg strong">/about</span><span class="pg">About Cedar &amp; Pine Homes</span></td>
+<td class="r">OK</td>
+<td class="r">24</td>
+<td class="r">640</td>
+<td class="r">2</td>
+<td class="r">0</td></tr><tr><td><span class="pg strong">/rentals</span><span class="pg">Available Rentals | Cedar &amp; Pine</span></td>
+<td class="r">OK</td>
+<td class="r">32</td>
+<td class="r">260</td>
+<td class="r">2</td>
+<td class="r"><span class="flag">5</span></td></tr><tr><td><span class="pg strong">/contact</span><span class="pg">Contact | Cedar &amp; Pine Homes</span></td>
+<td class="r">OK</td>
+<td class="r">28</td>
+<td class="r">180</td>
+<td class="r">2</td>
+<td class="r">0</td></tr></tbody></table></div></section></section>
+<section class="panel" role="tabpanel" data-panel="ai" hidden><p class="note lead-note">Two signals: who AI apps recommend (from a weekly spot-check of real questions) and how many visitors AI assistants send (from analytics). Crawler access is under Crawl &amp; pages.</p>
+<div class="kpis">
+  <div class="kpi up"><span class="k-label">Mentioned in</span><span class="k-value">50%</span><span class="k-note">of 6 AI answers (last 28 days)</span></div>
+  <div class="kpi"><span class="k-label">Average position</span><span class="k-value">#2.4</span><span class="k-note">when AI lists companies</span></div>
+  <div class="kpi"><span class="k-label">Questions checked</span><span class="k-value">2</span><span class="k-note">last logged Dec 7</span></div>
+</div>
+<section class="block"><h3>Answer by question</h3><p class="note">Worst first. Each AI app's most recent answer is shown.</p>
+<div class="tbl"><table><thead><tr><th>Question</th><th class="r">Mentioned</th><th class="r">Best position</th><th>Latest answers</th></tr></thead><tbody><tr><td><span class="q">Who manages rental homes in Millbrook?</span></td><td class="r"><span class="n n-worth">1/3</span></td><td class="r">#3</td><td><span class="chip yes-chip">ChatGPT: #3</span> <span class="chip no-chip">Claude: not mentioned</span> <span class="chip no-chip">Gemini: not mentioned</span></td></tr><tr><td><span class="q">Is there a property manager in Millbrook that allows pets?</span></td><td class="r"><span class="n n-worth">2/3</span></td><td class="r">#2</td><td><span class="chip yes-chip">ChatGPT: #2</span> <span class="chip yes-chip">Claude: #3</span> <span class="chip no-chip">Gemini: not mentioned</span></td></tr></tbody></table></div><p class="note">Weekly mention rate: 11-02 20% · 11-09 33% · 11-16 40% · 11-23 40% · 11-30 50% · 12-07 50%</p></section>
+<section class="block"><h3>Who AI mentions instead</h3><p class="note">Other companies named in the same answers. These are the brands to study for AI visibility.</p><ul class="states"><li><span class="strong">7×</span> Millbrook Realty Rentals</li><li><span class="strong">5×</span> Northgate Property Co.</li></ul></section><div class="notice"><h3>Visits from AI assistants</h3><p>This data isn't part of the sample for this site.</p></div></section>
+<section class="panel" role="tabpanel" data-panel="history" hidden><figure class="chart"><svg viewBox="0 0 680 200" role="img" aria-label="Open items per weekly scan. Latest: 0 fix now, 1 next up, 1 later"><line x1="36" x2="672" y1="164" y2="164" class="gl"/><text x="28" y="168" text-anchor="end" class="ax">0</text><line x1="36" x2="672" y1="134.4" y2="134.4" class="gl"/><text x="28" y="138.4" text-anchor="end" class="ax">1</text><line x1="36" x2="672" y1="104.8" y2="104.8" class="gl"/><text x="28" y="108.8" text-anchor="end" class="ax">2</text><line x1="36" x2="672" y1="75.2" y2="75.2" class="gl"/><text x="28" y="79.2" text-anchor="end" class="ax">3</text><line x1="36" x2="672" y1="45.599999999999994" y2="45.599999999999994" class="gl"/><text x="28" y="49.599999999999994" text-anchor="end" class="ax">4</text><line x1="36" x2="672" y1="16" y2="16" class="gl"/><text x="28" y="20" text-anchor="end" class="ax">5</text><rect x="71.0" y="104.8" width="36.0" height="58.2" class="b-worth" rx="2"><title>Next up: 2</title></rect><rect x="71.0" y="75.2" width="36.0" height="28.6" class="b-low" rx="2"><title>Later: 1</title></rect><text x="89.0" y="182" text-anchor="middle" class="ax">Nov 2</text><rect x="177.0" y="104.8" width="36.0" height="58.2" class="b-worth" rx="2"><title>Next up: 2</title></rect><rect x="177.0" y="75.2" width="36.0" height="28.6" class="b-low" rx="2"><title>Later: 1</title></rect><text x="195.0" y="182" text-anchor="middle" class="ax">Nov 9</text><rect x="283.0" y="134.4" width="36.0" height="28.6" class="b-urgent" rx="2"><title>Fix now: 1</title></rect><rect x="283.0" y="45.6" width="36.0" height="87.8" class="b-worth" rx="2"><title>Next up: 3</title></rect><rect x="283.0" y="16.0" width="36.0" height="28.6" class="b-low" rx="2"><title>Later: 1</title></rect><text x="301.0" y="182" text-anchor="middle" class="ax">Nov 16</text><rect x="389.0" y="134.4" width="36.0" height="28.6" class="b-urgent" rx="2"><title>Fix now: 1</title></rect><rect x="389.0" y="75.2" width="36.0" height="58.2" class="b-worth" rx="2"><title>Next up: 2</title></rect><rect x="389.0" y="16.0" width="36.0" height="58.2" class="b-low" rx="2"><title>Later: 2</title></rect><text x="407.0" y="182" text-anchor="middle" class="ax">Nov 23</text><rect x="495.0" y="104.8" width="36.0" height="58.2" class="b-worth" rx="2"><title>Next up: 2</title></rect><rect x="495.0" y="75.2" width="36.0" height="28.6" class="b-low" rx="2"><title>Later: 1</title></rect><text x="513.0" y="182" text-anchor="middle" class="ax">Nov 30</text><rect x="601.0" y="134.4" width="36.0" height="28.6" class="b-worth" rx="2"><title>Next up: 1</title></rect><rect x="601.0" y="104.8" width="36.0" height="28.6" class="b-low" rx="2"><title>Later: 1</title></rect><text x="619.0" y="182" text-anchor="middle" class="ax">Dec 7</text></svg>
+<figcaption><span><i class="b-urgent"></i>Fix now</span><span><i class="b-worth"></i>Next up</span><span><i class="b-low"></i>Later</span></figcaption></figure><section class="block"><h3>Weekly scans</h3><div class="tbl"><table><thead><tr><th>Scan</th><th class="r">Fix now</th><th class="r">Next up</th><th class="r">Later</th><th class="r">Google clicks (28 days)</th></tr></thead><tbody><tr><td>Dec 7, 2026</td><td class="r">0</td><td class="r">1</td><td class="r">1</td><td class="r">668</td></tr><tr><td>Nov 30, 2026</td><td class="r">0</td><td class="r">2</td><td class="r">1</td><td class="r">602</td></tr><tr><td>Nov 23, 2026</td><td class="r">1</td><td class="r">2</td><td class="r">2</td><td class="r">571</td></tr><tr><td>Nov 16, 2026</td><td class="r">1</td><td class="r">3</td><td class="r">1</td><td class="r">588</td></tr><tr><td>Nov 9, 2026</td><td class="r">0</td><td class="r">2</td><td class="r">1</td><td class="r">655</td></tr><tr><td>Nov 2, 2026</td><td class="r">0</td><td class="r">2</td><td class="r">1</td><td class="r">640</td></tr></tbody></table></div></section></section>
+<p class="foot">Sample scan dated Dec 7, 2026. Made-up data for a demo; no real site was checked.</p>
+</article>
+<article class="view site" id="v-summitridge-pm-example" data-view="summitridge-pm-example" hidden aria-labelledby="h-summitridge-pm-example">
+<header class="site-head">
+  <div class="title-row"><h1 id="h-summitridge-pm-example">Summit Ridge Management</h1><span class="host">summitridge-pm.example</span><span class="demo-badge">Demo · sample data</span></div>
+  <p class="verdict">1 urgent fix: key pages that don&#39;t load.</p><p class="sub-verdict">Search and AI tools can read the site.</p>
+  <div class="kpis">
+    <div class="kpi urgent"><span class="k-label">Fix now</span><span class="k-value">1</span><span class="k-note">fix this week</span></div>
+    <div class="kpi"><span class="k-label">Next up</span><span class="k-value">0</span><span class="k-note">when there's time</span></div>
+    <div class="kpi"><span class="k-label">Later</span><span class="k-value">1</span><span class="k-note">tidy-ups</span></div>
+    <div class="kpi"><span class="k-label">Google clicks</span><span class="k-value">–</span><span class="k-note">Search Console not connected</span></div>
+  </div>
+</header>
+<nav class="tabs" role="tablist" aria-label="Summit Ridge Management sections"><a role="tab" href="#summitridge-pm-example.summary" data-tab="summary" aria-selected="true">Action plan</a><a role="tab" href="#summitridge-pm-example.search" data-tab="search" aria-selected="false">Search performance</a><a role="tab" href="#summitridge-pm-example.health" data-tab="health" aria-selected="false">Crawl & pages</a><a role="tab" href="#summitridge-pm-example.ai" data-tab="ai" aria-selected="false">AI answers</a><a role="tab" href="#summitridge-pm-example.history" data-tab="history" aria-selected="false">Timeline</a></nav>
+<section class="panel" role="tabpanel" data-panel="summary"><div class="since"><p>Since the scan on Nov 30, 2026: <b>0</b> fixed, <b>1</b> new, <b>1</b> still open.</p></div>
+<section class="group"><h3 class="g-urgent">Fix now <span class="count">1</span></h3><div class="acts"><details class="act t-urgent" open>
+<summary><span class="dot" aria-hidden="true"></span><span class="act-title">1 key page didn&#39;t load</span><span class="act-meta"><span class="chip new">New this week</span><span class="chip ev" title="Documented by Google or the AI companies">Evidence: Strong</span></span></summary>
+<div class="act-body">
+  <p><strong>Why it matters.</strong> A page linked from the homepage menu returned an error, so visitors and Google can&#39;t open it.</p>
+  <p class="do"><strong>What to do.</strong> Fix the page or update the menu link.</p>
+  <div class="pages"><p class="sub">Page</p><ul><li>/owners (500)</li></ul></div>
+  
+</div></details></div></section>
 
-      <h2>All findings <span class="meta" id="count"></span></h2>
-      <div id="findings"></div>
 
-      <footer>
-        Built with TypeScript, Node.js and Cheerio; runs weekly in GitHub Actions.
-        Source code is private (company project). · <a href="/#/portfolio">Seamor Estrabon</a>
-      </footer>
-    </div>
-
-    <script>
-      const SEVERITY = { high: 'Urgent', med: 'Worth doing', low: 'Nice to have', ok: 'Passed' };
-      const ORDER = { high: 0, med: 1, low: 2, ok: 3 };
-      const PURPOSE = { search: 'Search / AI answers', 'user-fetch': 'Opens pages for a user', training: 'AI training' };
-
-      const esc = (s) =>
-        String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-      const host = (url) => new URL(url).host;
-      const LABELS = {
-        'website-portfolio-nine-beige.vercel.app': 'Portfolio',
-        'wed-snap-nine.vercel.app': 'WedSnap',
-        'wedding-rsvp-bay-iota.vercel.app': 'Wedding RSVP',
-      };
-
-      function render(site) {
-        const when = new Date(site.scannedAt).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
-        document.getElementById('site-meta').innerHTML = `Scanned <a href="${esc(site.site)}/" target="_blank" rel="noopener">${esc(host(site.site))}</a> on ${esc(when)}`;
-        document.querySelectorAll('#site-tabs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.site === site.site)));
-
-        const insights = [...site.insights].sort((a, b) => ORDER[a.severity] - ORDER[b.severity]);
-        const open = insights.filter((i) => i.severity !== 'ok');
-        const searchBots = site.crawlers.filter((c) => c.purpose === 'search');
-        const stats = [
-          [open.filter((i) => i.severity === 'high').length, 'Urgent fixes'],
-          [open.length, 'Open problems'],
-          [`${searchBots.filter((c) => c.allowed).length}/${searchBots.length}`, 'Search & AI bots allowed'],
-          [site.sitemap.found ? `${site.sitemap.urls} pages` : 'None', 'Sitemap'],
-          [site.llmsTxt ? 'Yes' : 'No', 'llms.txt'],
-        ];
-        document.getElementById('stats').innerHTML = stats
-          .map(([v, n]) => `<div class="stat"><div class="value">${esc(v)}</div><div class="name">${esc(n)}</div></div>`)
-          .join('');
-
-        renderStory(site, open);
-
-        document.getElementById('top3').innerHTML = open.slice(0, 3).map((i) => `<div class="card">
-            <span class="tag ${esc(i.severity)}">${esc(SEVERITY[i.severity])}</span>
-            <p><strong>${esc(i.title)}</strong></p>
-            <p class="meta">→ ${esc(i.action)}</p>
-          </div>`).join('');
-
-        document.getElementById('crawlers').innerHTML = site.crawlers.map((c) => `<div class="crawler">
-            <div>${esc(c.agent)}<small>${esc(c.company)} · ${esc(PURPOSE[c.purpose] ?? c.purpose)}</small></div>
-            <div class="${c.allowed ? 'ok' : 'no'}">${c.allowed ? 'Allowed' : 'Blocked'}</div>
-          </div>`).join('');
-
-        document.getElementById('count').textContent = `(${insights.length})`;
-        document.getElementById('findings').innerHTML = insights.map((i) => `<details class="finding">
-            <summary><span class="tag ${esc(i.severity)}">${esc(SEVERITY[i.severity])}</span>${esc(i.title)}</summary>
-            <div class="body">
-              <h4>Why it matters</h4><p>${esc(i.detail)}</p>
-              <h4>What to do</h4><p>${esc(i.action)}</p>
-              ${i.pages.length ? `<h4>Pages</h4><ul>${i.pages.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}
-              <p class="kind">Evidence: ${esc(i.evidence)}</p>
-            </div>
-          </details>`).join('');
-      }
-
-      // Before/after for a site that was scanned, fixed and scanned again.
-      function renderStory(site, openNow) {
-        const story = document.getElementById('story');
-        const b = site.before;
-        if (!b) {
-          story.innerHTML = '';
-          return;
-        }
-        const openBefore = b.insights.filter((i) => i.severity !== 'ok');
-        const nowTitles = new Set(site.insights.map((i) => i.title));
-        const resolved = openBefore
-          .filter((i) => !nowTitles.has(i.title))
-          .sort((x, y) => ORDER[x.severity] - ORDER[y.severity]);
-        const day = (iso) => new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-        const rows = [
-          ['Urgent fixes', openBefore.filter((i) => i.severity === 'high').length, openNow.filter((i) => i.severity === 'high').length],
-          ['Open problems', openBefore.length, openNow.length],
-          ['Sitemap pages', b.sitemap.urls, site.sitemap.urls],
-          ['robots.txt', b.robotsFound ? 'Found' : 'Missing', site.robotsFound ? 'Found' : 'Missing'],
-        ];
-        story.innerHTML = `<div class="card story">
-            <h2>Fix story: I ran this on my own portfolio</h2>
-            <p class="meta">Scanned, fixed what it found, then scanned again.${b.fixUrl ? ` <a href="${esc(b.fixUrl)}" target="_blank" rel="noopener">See the fix on GitHub</a>.` : ''}</p>
-            <div class="compare">
-              <div class="head"></div><div class="head">Before (${esc(day(b.scannedAt))})</div><div class="head">After (${esc(day(site.scannedAt))})</div>
-              ${rows.map(([name, was, now]) => `<div>${esc(name)}</div><div class="${was !== now ? 'was' : ''}">${esc(was)}</div><div class="${was !== now ? 'now' : ''}">${esc(now)}</div>`).join('')}
-            </div>
-            <h3 style="font-size:15px;margin:8px 0 4px">Resolved</h3>
-            <ul class="resolved">${resolved.map((i) => `<li>${esc(i.title)}<small>${esc(SEVERITY[i.severity])}</small></li>`).join('')}</ul>
-          </div>`;
-      }
-
-      fetch('data.json')
-        .then((r) => r.json())
-        .then(({ sites }) => {
-          document.getElementById('site-tabs').innerHTML = sites
-            .map((s) => `<button type="button" data-site="${esc(s.site)}">${esc(LABELS[host(s.site)] ?? host(s.site))}</button>`)
-            .join('');
-          document.querySelectorAll('#site-tabs button').forEach((b) =>
-            b.addEventListener('click', () => render(sites.find((s) => s.site === b.dataset.site))),
-          );
-          render(sites[0]);
-        })
-        .catch(() => {
-          document.getElementById('findings').textContent = 'Could not load the demo data.';
-        });
-    </script>
-  </body>
-</html>
+<details class="group low-group"><summary><h3>Later <span class="count">1</span></h3><span class="hint">Tidy-ups that can wait</span></summary><div class="acts"><details class="act t-low">
+<summary><span class="dot" aria-hidden="true"></span><span class="act-title">3 key pages have no meta description</span><span class="act-meta"><span class="chip">Open since Nov 16</span><span class="chip ev" title="Good practice, not a ranking lever">Evidence: Hygiene</span></span></summary>
+<div class="act-body">
+  <p><strong>Why it matters.</strong> Google may write its own snippet. That&#39;s fine, but a good description can lift clicks.</p>
+  <p class="do"><strong>What to do.</strong> Write a one-sentence summary for each page when convenient.</p>
+  <div class="pages"><p class="sub">3 pages</p><ul><li>/about</li><li>/communities</li><li>/contact</li></ul></div>
+  
+</div></details></div></details>
+<section class="group"><h3 class="g-ok">Looking good <span class="count">1</span></h3><ul class="passed"><li><strong>All search and AI-answer crawlers can read the site.</strong> robots.txt allows every search and AI-answer crawler.</li></ul></section></section>
+<section class="panel" role="tabpanel" data-panel="search" hidden><div class="notice"><h3>Search performance</h3><p>This data isn't part of the sample for this site.</p></div></section>
+<section class="panel" role="tabpanel" data-panel="health" hidden><div class="kpis">
+  <div class="kpi up"><span class="k-label">Search and AI crawlers</span><span class="k-value">All allowed</span><span class="k-note">8 checked in robots.txt</span></div>
+  <div class="kpi"><span class="k-label">Sitemap pages</span><span class="k-value">25</span><span class="k-note">listed in the sitemap</span></div>
+  <div class="kpi"><span class="k-label">Pages checked</span><span class="k-value">7</span><span class="k-note">7 load fine</span></div>
+  
+  <div class="kpi"><span class="k-label">Key pages</span><span class="k-value">4/5</span><span class="k-note">linked from the homepage, loaded</span></div>
+</div>
+<p class="note">Checked all regular sitemap pages.</p>
+<section class="block"><h3>Crawler access</h3><p class="note">Search and AI-answer crawlers decide whether the site can appear in Google, Bing, ChatGPT, Claude and Perplexity. Training-only crawlers don't affect that.</p>
+<div class="tbl"><table><thead><tr><th>Crawler</th><th>What it powers</th><th class="r">Access</th></tr></thead><tbody><tr><td><span class="strong">Googlebot</span><span class="pg">Google</span></td><td>Google Search, AI Overviews and AI Mode</td><td class="r"><span class="state ok">Allowed</span></td></tr><tr><td><span class="strong">Bingbot</span><span class="pg">Microsoft</span></td><td>Bing and Copilot; also feeds ChatGPT search</td><td class="r"><span class="state ok">Allowed</span></td></tr><tr><td><span class="strong">OAI-SearchBot</span><span class="pg">OpenAI</span></td><td>ChatGPT search answers</td><td class="r"><span class="state ok">Allowed</span></td></tr><tr><td><span class="strong">ChatGPT-User</span><span class="pg">OpenAI</span></td><td>Pages ChatGPT opens for a user</td><td class="r"><span class="state ok">Allowed</span></td></tr><tr><td><span class="strong">Claude-SearchBot</span><span class="pg">Anthropic</span></td><td>Claude search answers</td><td class="r"><span class="state ok">Allowed</span></td></tr><tr><td><span class="strong">Claude-User</span><span class="pg">Anthropic</span></td><td>Pages Claude opens for a user</td><td class="r"><span class="state ok">Allowed</span></td></tr><tr><td><span class="strong">PerplexityBot</span><span class="pg">Perplexity</span></td><td>Perplexity answers</td><td class="r"><span class="state ok">Allowed</span></td></tr><tr><td><span class="strong">Applebot</span><span class="pg">Apple</span></td><td>Siri and Spotlight</td><td class="r"><span class="state ok">Allowed</span></td></tr><tr class="divider"><td colspan="3">Training only</td></tr><tr><td><span class="strong">GPTBot</span><span class="pg">OpenAI</span></td><td>Model training only</td><td class="r"><span class="state ok">Allowed</span></td></tr><tr><td><span class="strong">ClaudeBot</span><span class="pg">Anthropic</span></td><td>Model training only</td><td class="r"><span class="state ok">Allowed</span></td></tr><tr><td><span class="strong">Google-Extended</span><span class="pg">Google</span></td><td>Gemini training and Gemini app grounding</td><td class="r"><span class="state ok">Allowed</span></td></tr><tr><td><span class="strong">CCBot</span><span class="pg">Common Crawl</span></td><td>Public dataset used for training</td><td class="r"><span class="state ok">Allowed</span></td></tr></tbody></table></div></section>
+<section class="block"><h3>Key pages</h3><p class="note">The homepage and the pages its menu links to first. Highlighted values are worth a look.</p>
+<div class="tbl"><table><thead><tr><th>Page</th><th class="r">Status</th><th class="r">Title length</th><th class="r">Words</th><th class="r">Structured data</th><th class="r">Images without alt</th></tr></thead><tbody><tr><td><span class="pg strong">/</span><span class="pg">Summit Ridge Management | Alder Falls Apartments and Homes</span></td>
+<td class="r">OK</td>
+<td class="r">58</td>
+<td class="r">640</td>
+<td class="r">2</td>
+<td class="r">0</td></tr><tr><td><span class="pg strong">/about</span><span class="pg">About | Summit Ridge</span></td>
+<td class="r">OK</td>
+<td class="r">20</td>
+<td class="r">640</td>
+<td class="r">2</td>
+<td class="r">0</td></tr><tr><td><span class="pg strong">/communities</span><span class="pg">Our Communities | Summit Ridge</span></td>
+<td class="r">OK</td>
+<td class="r">30</td>
+<td class="r">350</td>
+<td class="r">2</td>
+<td class="r">0</td></tr><tr><td><span class="pg strong">/owners</span><span class="pg">No title</span></td>
+<td class="r"><span class="flag">500</span></td>
+<td class="r">0</td>
+<td class="r">640</td>
+<td class="r">2</td>
+<td class="r">0</td></tr><tr><td><span class="pg strong">/contact</span><span class="pg">Contact | Summit Ridge</span></td>
+<td class="r">OK</td>
+<td class="r">22</td>
+<td class="r">150</td>
+<td class="r">2</td>
+<td class="r">0</td></tr></tbody></table></div></section></section>
+<section class="panel" role="tabpanel" data-panel="ai" hidden><p class="note lead-note">Two signals: who AI apps recommend (from a weekly spot-check of real questions) and how many visitors AI assistants send (from analytics). Crawler access is under Crawl &amp; pages.</p>
+<div class="notice"><h3>Who AI recommends</h3><p>This data isn't part of the sample for this site.</p></div><section class="block"><h3>Visits from AI assistants</h3>
+<div class="kpis">
+  <div class="kpi up"><span class="k-label">AI visits</span><span class="k-value">17</span><span class="k-note">+42% vs previous 28 days</span></div>
+  <div class="kpi"><span class="k-label">Share of all visits</span><span class="k-value">0.7%</span><span class="k-note">of 2,340 visits</span></div>
+  <div class="kpi"><span class="k-label">Key events from AI</span><span class="k-value">1</span><span class="k-note">form fills, calls and other goals</span></div>
+</div>
+<div class="tbl"><table><thead><tr><th>Assistant</th><th class="r">Visits, 28 days</th><th class="r">28 days before</th><th class="r">Key events</th></tr></thead><tbody><tr><td><span class="strong">ChatGPT</span><span class="pg">chatgpt.com</span></td><td class="r">11</td><td class="r">7</td><td class="r">1</td></tr><tr><td><span class="strong">Claude</span><span class="pg">claude.ai</span></td><td class="r">6</td><td class="r">3</td><td class="r">0</td></tr></tbody></table></div>
+<p class="note">From Google Analytics. Clicks from Google's AI Overviews count as Google search, and some app visits arrive without a referrer, so this undercounts.</p></section></section>
+<section class="panel" role="tabpanel" data-panel="history" hidden><figure class="chart"><svg viewBox="0 0 680 200" role="img" aria-label="Open items per weekly scan. Latest: 1 fix now, 0 next up, 1 later"><line x1="36" x2="672" y1="164" y2="164" class="gl"/><text x="28" y="168" text-anchor="end" class="ax">0</text><line x1="36" x2="672" y1="90" y2="90" class="gl"/><text x="28" y="94" text-anchor="end" class="ax">1</text><line x1="36" x2="672" y1="16" y2="16" class="gl"/><text x="28" y="20" text-anchor="end" class="ax">2</text><rect x="97.5" y="90.0" width="36.0" height="73.0" class="b-worth" rx="2"><title>Next up: 1</title></rect><rect x="97.5" y="16.0" width="36.0" height="73.0" class="b-low" rx="2"><title>Later: 1</title></rect><text x="115.5" y="182" text-anchor="middle" class="ax">Nov 16</text><rect x="256.5" y="90.0" width="36.0" height="73.0" class="b-worth" rx="2"><title>Next up: 1</title></rect><rect x="256.5" y="16.0" width="36.0" height="73.0" class="b-low" rx="2"><title>Later: 1</title></rect><text x="274.5" y="182" text-anchor="middle" class="ax">Nov 23</text><rect x="415.5" y="90.0" width="36.0" height="73.0" class="b-low" rx="2"><title>Later: 1</title></rect><text x="433.5" y="182" text-anchor="middle" class="ax">Nov 30</text><rect x="574.5" y="90.0" width="36.0" height="73.0" class="b-urgent" rx="2"><title>Fix now: 1</title></rect><rect x="574.5" y="16.0" width="36.0" height="73.0" class="b-low" rx="2"><title>Later: 1</title></rect><text x="592.5" y="182" text-anchor="middle" class="ax">Dec 7</text></svg>
+<figcaption><span><i class="b-urgent"></i>Fix now</span><span><i class="b-worth"></i>Next up</span><span><i class="b-low"></i>Later</span></figcaption></figure><section class="block"><h3>Weekly scans</h3><div class="tbl"><table><thead><tr><th>Scan</th><th class="r">Fix now</th><th class="r">Next up</th><th class="r">Later</th><th class="r">Google clicks (28 days)</th></tr></thead><tbody><tr><td>Dec 7, 2026</td><td class="r">1</td><td class="r">0</td><td class="r">1</td><td class="r">–</td></tr><tr><td>Nov 30, 2026</td><td class="r">0</td><td class="r">0</td><td class="r">1</td><td class="r">–</td></tr><tr><td>Nov 23, 2026</td><td class="r">0</td><td class="r">1</td><td class="r">1</td><td class="r">–</td></tr><tr><td>Nov 16, 2026</td><td class="r">0</td><td class="r">1</td><td class="r">1</td><td class="r">–</td></tr></tbody></table></div></section></section>
+<p class="foot">Sample scan dated Dec 7, 2026. Made-up data for a demo; no real site was checked.</p>
+</article>
+</main>
+</div>
+<script>
+(() => {
+  const views = [...document.querySelectorAll("[data-view]")];
+  const navs = [...document.querySelectorAll("[data-nav]")];
+  const select = document.getElementById("site-select");
+  function show(hash) {
+    const [slug, tab] = (hash || "").replace(/^#/, "").split(".");
+    const view = views.find((v) => v.dataset.view === slug) || views[0];
+    views.forEach((v) => (v.hidden = v !== view));
+    navs.forEach((a) => a.setAttribute("aria-current", String(a.dataset.nav === view.dataset.view)));
+    if (select) select.value = view.dataset.view;
+    const tabs = [...view.querySelectorAll("[data-tab]")];
+    if (tabs.length) {
+      const pick = tabs.find((t) => t.dataset.tab === tab) || tabs[0];
+      tabs.forEach((t) => t.setAttribute("aria-selected", String(t === pick)));
+      view.querySelectorAll("[data-panel]").forEach((p) => (p.hidden = p.dataset.panel !== pick.dataset.tab));
+    }
+  }
+  window.addEventListener("hashchange", () => { show(location.hash); window.scrollTo({ top: 0 }); });
+  if (select) select.addEventListener("change", () => { location.hash = select.value; });
+  document.querySelectorAll("tr[data-go]").forEach((tr) => {
+    tr.tabIndex = 0;
+    tr.addEventListener("click", (e) => { if (!e.target.closest("a")) location.hash = tr.dataset.go; });
+    tr.addEventListener("keydown", (e) => { if (e.key === "Enter") location.hash = tr.dataset.go; });
+  });
+  show(location.hash);
+})();
+</script></body></html>
