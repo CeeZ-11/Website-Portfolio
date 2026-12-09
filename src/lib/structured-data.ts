@@ -10,7 +10,7 @@ export function profileJsonLd() {
     name: site.name,
     url: site.url,
     email: `mailto:${site.email}`,
-    jobTitle: 'Web developer',
+    jobTitle: 'Digital Marketing Analyst',
     description: site.description,
     image: `${site.url}/og-image.png`,
     address: {

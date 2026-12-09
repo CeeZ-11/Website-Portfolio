@@ -3,9 +3,9 @@
 
 export const site = {
   name: 'Seamor Estrabon',
-  role: 'Web developer: fast sites and automated busywork',
+  role: 'Digital marketing analyst and web developer',
   description:
-    'Seamor Estrabon is a web developer who makes websites fast and automates the busywork: web performance, technical SEO and internal tools.',
+    'Seamor Estrabon is a digital marketing analyst and web developer who makes websites fast and automates the busywork: technical SEO, web performance and internal tools.',
   url: 'https://website-portfolio-nine-beige.vercel.app',
   email: 'seamorestrabon@gmail.com',
   location: { city: 'Bacolod', country: 'Philippines', timeZone: 'Asia/Manila' },

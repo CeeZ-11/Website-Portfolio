@@ -4,7 +4,7 @@ import { site } from './site';
 
 /** The short profile at the top of the CV. */
 export const summary =
-  'Web developer who makes websites fast and automates the busywork. I build and optimize sites, run technical SEO and Core Web Vitals audits, and write the TypeScript tools and automations that check hundreds of client sites every day. Before that I taught web development for four years.';
+  'Digital marketing analyst and web developer who makes websites fast and automates the busywork. I build and optimize sites, run technical SEO and Core Web Vitals audits, and write the TypeScript tools and automations that check hundreds of client sites every day. Before that I taught web development for four years.';
 
 /** A company or school: its public site and the key of its logo in src/data/org-logos.ts. */
 export interface Org {
