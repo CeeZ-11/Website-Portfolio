@@ -422,14 +422,14 @@ const year = new Date().getFullYear();
     font-weight: 600;
     line-height: var(--leading-tight);
     letter-spacing: var(--tracking-tight);
-    max-width: 20ch;
+    max-width: 12.9em; /* 20ch in Figtree; em keeps the width the same before the font loads */
   }
 
   .lede {
     display: grid;
     gap: var(--space-4);
     margin-block-start: var(--space-8);
-    max-width: 60ch;
+    max-width: 38.5em; /* 60ch in Figtree; em keeps the width the same before the font loads */
     color: var(--color-text-muted);
   }
 
@@ -519,7 +519,7 @@ const year = new Date().getFullYear();
     font-weight: 600;
     line-height: var(--leading-tight);
     letter-spacing: var(--tracking-tight);
-    max-width: 14ch;
+    max-width: 9.05em; /* 14ch in Figtree; em keeps the width the same before the font loads */
   }
 
   .statement-sub {
@@ -532,7 +532,7 @@ const year = new Date().getFullYear();
   .prose {
     display: grid;
     gap: var(--space-4);
-    max-width: 62ch;
+    max-width: 39.75em; /* 62ch in Figtree; em keeps the width the same before the font loads */
     color: var(--color-text-muted);
     font-size: var(--text-lg);
   }

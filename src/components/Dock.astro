@@ -1,6 +1,7 @@
 ---
 // Floating bottom navigation. Highlights the section currently in view. Contact is set apart
-// as the one highlighted button, since getting in touch is what the page is for.
+// as the one highlighted button, since getting in touch is what the page is for. While the intro's
+// own buttons are on screen the dock is tucked away, so it never covers the first screen's text.
 import Icon, { type IconName } from './Icon.astro';
 
 const items: { id: string; label: string; icon: IconName }[] = [
@@ -10,7 +11,8 @@ const items: { id: string; label: string; icon: IconName }[] = [
 ];
 ---
 
-<nav class="dock" aria-label="Sections">
+<!-- Starts tucked so it doesn't flash in and slide away on load; without JavaScript it stays shown. -->
+<nav class="dock is-tucked" aria-label="Sections">
   <ul>
     {
       items.map((item) => (
@@ -33,6 +35,7 @@ const items: { id: string; label: string; icon: IconName }[] = [
     </li>
   </ul>
 </nav>
+<noscript><style>.dock.is-tucked { translate: none !important; opacity: 1 !important; visibility: visible !important; }</style></noscript>
 
 <style>
   .dock {
@@ -43,6 +46,28 @@ const items: { id: string; label: string; icon: IconName }[] = [
     display: flex;
     justify-content: center;
     pointer-events: none;
+    transition:
+      translate var(--duration-base) var(--ease-out),
+      opacity var(--duration-base) var(--ease-out),
+      visibility 0s;
+  }
+
+  /* visibility (after the slide) also takes the links out of the tab order while hidden. */
+  .dock.is-tucked {
+    translate: 0 calc(100% + var(--space-6));
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      translate var(--duration-base) var(--ease-out),
+      opacity var(--duration-base) var(--ease-out),
+      visibility 0s var(--duration-base);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dock,
+    .dock.is-tucked {
+      transition: none;
+    }
   }
 
   ul {
@@ -172,4 +197,13 @@ const items: { id: string; label: string; icon: IconName }[] = [
   }
 
   window.addEventListener('scroll', update, { passive: true });
+
+  // Tuck the dock while the intro's buttons are visible (they do the same job up there).
+  const dock = document.querySelector<HTMLElement>('.dock');
+  const heroActions = document.querySelector('.intro .actions');
+  if (dock && heroActions) {
+    new IntersectionObserver(([entry]) => {
+      dock.classList.toggle('is-tucked', Boolean(entry?.isIntersecting));
+    }).observe(heroActions);
+  }
 </script>

@@ -3,6 +3,7 @@ import type { WorkItem } from '../data/work';
 import { Image } from 'astro:assets';
 import Icon, { type IconName } from './Icon.astro';
 import { screenshots } from '../data/screenshots';
+import TagList from './TagList.astro';
 
 // An app-style icon tile for each tool. Colours are fixed (not theme tokens) so each tool keeps
 // its own identity in both themes, like an app icon.
@@ -56,12 +57,15 @@ for (const item of items) {
             <span class="title">{item.title}</span>
             <span class="summary">{item.summary}</span>
           </span>
-          <span class="meta">
-            <span class="tags">{[...item.tags, item.status].join(' · ')}</span>
+          <div class="meta">
+            <div class="labels">
+              <TagList tags={item.tags} class="tags" />
+              <span class="status">{item.status}</span>
+            </div>
             <span class="arrow" aria-hidden="true">
               →
             </span>
-          </span>
+          </div>
         </a>
       </li>
     ))
@@ -132,7 +136,7 @@ for (const item of items) {
 
   .summary {
     color: var(--color-text-muted);
-    max-width: 46ch;
+    max-width: 29.5em; /* 46ch in Figtree; em keeps the width the same before the font loads */
   }
 
   .meta {
@@ -144,9 +148,25 @@ for (const item of items) {
     color: var(--color-text-muted);
   }
 
-  .tags {
+  /* Tags on top, the status pill under them, both lined up on the right. */
+  .labels {
+    display: grid;
+    justify-items: end;
+    gap: var(--space-2);
     max-width: 16rem;
-    text-align: right;
+  }
+
+  .labels :global(.tags) {
+    justify-content: flex-end;
+  }
+
+  .status {
+    padding: 0.1rem 0.5rem;
+    border: 1px solid color-mix(in oklab, var(--color-accent) 45%, transparent);
+    border-radius: 999px;
+    color: var(--color-accent);
+    font-size: 0.6875rem;
+    letter-spacing: 0.02em;
   }
 
   .arrow {
@@ -182,8 +202,12 @@ for (const item of items) {
       justify-content: space-between;
     }
 
-    .tags {
-      text-align: left;
+    .labels {
+      justify-items: start;
+    }
+
+    .labels :global(.tags) {
+      justify-content: flex-start;
     }
   }
 </style>

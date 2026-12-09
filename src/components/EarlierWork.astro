@@ -3,6 +3,7 @@
 // (HTML & CSS → JavaScript → React) of small chips that show a screenshot on hover.
 import { Image } from 'astro:assets';
 import { personal, odinStages, allEarlier } from '../data/earlier';
+import TagList from './TagList.astro';
 import { earlierShots } from '../data/earlier-shots';
 
 for (const p of allEarlier) {
@@ -34,10 +35,10 @@ const linkText = (kind: 'site' | 'code') => (kind === 'code' ? 'Code' : 'Live si
                 loading="lazy"
               />
             </span>
-            <span class="card-body">
+            <div class="card-body">
               <span class="card-title">{p.title}</span>
-              <span class="tags">{p.tags.join(' · ')}</span>
-            </span>
+              <TagList tags={p.tags} class="tags" />
+            </div>
             <span class="card-link">
               {linkText(p.kind)} <span aria-hidden="true">↗</span>
             </span>
@@ -88,7 +89,7 @@ const linkText = (kind: 'site' | 'code') => (kind === 'code' ? 'Code' : 'Live si
 
 <style>
   .intro {
-    max-width: 52ch;
+    max-width: 33.3em; /* 52ch in Figtree; em keeps the width the same before the font loads */
     color: var(--color-text-muted);
     font-size: var(--text-lg);
   }
@@ -134,7 +135,14 @@ const linkText = (kind: 'site' | 'code') => (kind === 'code' ? 'Code' : 'Live si
     height: 100%;
     object-fit: cover;
     object-position: top;
-    transition: transform var(--duration-base) var(--ease-out);
+    filter: var(--shot-filter);
+    transition:
+      transform var(--duration-base) var(--ease-out),
+      filter var(--duration-base) var(--ease-out);
+  }
+
+  .card:focus-visible .shot :global(img) {
+    filter: none;
   }
 
   .card-body {
@@ -147,10 +155,8 @@ const linkText = (kind: 'site' | 'code') => (kind === 'code' ? 'Code' : 'Live si
     font-weight: 500;
   }
 
-  .tags {
+  .card-body :global(.tags) {
     color: var(--color-text-faint);
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
   }
 
   .card-link {
@@ -276,6 +282,7 @@ const linkText = (kind: 'site' | 'code') => (kind === 'code' ? 'Code' : 'Live si
 
     .card:hover .shot :global(img) {
       transform: scale(1.04);
+      filter: none;
     }
 
     .card:hover .card-link {

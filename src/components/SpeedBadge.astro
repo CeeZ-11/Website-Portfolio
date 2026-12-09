@@ -6,7 +6,8 @@
 const cells = [
   { key: 'lcp', label: 'LCP', hint: 'measuring…' },
   { key: 'cls', label: 'CLS', hint: 'measuring…' },
-  { key: 'inp', label: 'INP', hint: 'tap anything' },
+  // INP needs one interaction; the hint is short enough to fit the cell (set to "tap once" on touch).
+  { key: 'inp', label: 'INP', hint: 'click once' },
   { key: 'weight', label: 'Weight', hint: 'measuring…' },
 ] as const;
 ---
@@ -221,6 +222,8 @@ const cells = [
   for (const el of badge?.querySelectorAll<HTMLElement>('[data-value]') ?? []) {
     el.classList.add('pending');
   }
+  const inpHint = badge?.querySelector<HTMLElement>('[data-metric="inp"] .pending');
+  if (inpHint && matchMedia('(pointer: coarse)').matches) inpHint.textContent = 'tap once';
 
   // A page that loads in a background tab doesn't paint until it's shown, so its LCP is
   // meaningless. Like Google's web-vitals library, ignore LCP from after the page was first hidden.

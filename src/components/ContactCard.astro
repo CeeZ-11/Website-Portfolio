@@ -262,12 +262,18 @@ const answers: Answer[] = [
     flex-direction: column;
     align-items: flex-start;
     gap: var(--space-2);
-    height: 17rem;
+    height: 15rem;
     margin: 0;
     padding: var(--space-6);
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
+  }
+
+  /* Messages sit at the bottom, next to the questions, like a chat app. (An auto margin rather
+     than justify-content: flex-end, which would stop the log scrolling up to older messages.) */
+  .log > :first-child {
+    margin-block-start: auto;
   }
 
   .msg {
