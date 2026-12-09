@@ -1,0 +1,309 @@
+---
+// "Off the clock": a small pixel-art desk (a monitor with a game on it, a controller, a coffee
+// mug) in the same pixel style as the avatar. Two buttons, or tapping/hovering an object, switch
+// between games and coffee: the chosen things stay lit and the caption changes.
+// Motion: a hopping game sprite and rising steam, transform/opacity only, paused off screen and
+// off with reduced motion.
+
+type Px = [x: number, y: number, w: number, h: number, fill: string];
+
+const C = {
+  ink: '#16130f',
+  body: '#3a3a42',
+  bodyLight: '#4b4b55',
+  screen: '#121a2e',
+  sky: '#1d2a4c',
+  hill: '#2f6f4a',
+  grass: '#4ade80',
+  sprite: '#ff8a3d',
+  coin: '#fbbf24',
+  pad: '#2a2a31',
+  padLight: '#3c3c45',
+  btnA: '#ff8a3d',
+  btnB: '#4ade80',
+  mug: '#ece6da',
+  mugShade: '#cfc6b6',
+  coffee: '#6b3d25',
+  stripe: '#ff8a3d',
+  steam: '#d8d2c6',
+  desk: '#6b4630',
+  deskTop: '#86593d',
+};
+
+// Everything is drawn on a 40 x 28 pixel grid.
+const monitor: Px[] = [
+  [2, 2, 18, 14, C.body],
+  [1, 3, 20, 12, C.body],
+  [2, 2, 18, 1, C.bodyLight],
+  [3, 4, 16, 10, C.screen],
+  [3, 4, 16, 6, C.sky],
+  [5, 9, 5, 3, C.hill],
+  [4, 10, 7, 2, C.hill],
+  [12, 8, 4, 4, C.hill],
+  [3, 12, 16, 2, C.grass],
+  [9, 18, 4, 3, C.body],
+  [6, 21, 10, 1, C.bodyLight],
+];
+const sprite: Px[] = [
+  [7, 9, 2, 3, C.sprite],
+  [7, 9, 2, 1, C.ink],
+];
+const coin: Px[] = [[14, 6, 1, 1, C.coin]];
+const controller: Px[] = [
+  [22, 19, 9, 3, C.pad],
+  [21, 20, 1, 2, C.pad],
+  [31, 20, 1, 2, C.pad],
+  [22, 19, 9, 1, C.padLight],
+  [23, 20, 3, 1, C.padLight],
+  [24, 19, 1, 3, C.padLight],
+  [28, 20, 1, 1, C.btnA],
+  [29, 21, 1, 1, C.btnB],
+];
+const mug: Px[] = [
+  [33, 14, 5, 8, C.mug],
+  [37, 14, 1, 8, C.mugShade],
+  [33, 14, 5, 1, C.coffee],
+  [33, 17, 5, 1, C.stripe],
+  [38, 16, 1, 1, C.mug],
+  [39, 17, 1, 2, C.mug],
+  [38, 19, 1, 1, C.mug],
+];
+const steam: Px[][] = [
+  [
+    [34, 11, 1, 1, C.steam],
+    [35, 10, 1, 1, C.steam],
+    [34, 9, 1, 1, C.steam],
+  ],
+  [
+    [36, 12, 1, 1, C.steam],
+    [36, 10, 1, 1, C.steam],
+    [37, 9, 1, 1, C.steam],
+  ],
+];
+const desk: Px[] = [
+  [0, 22, 40, 1, C.deskTop],
+  [0, 23, 40, 5, C.desk],
+];
+
+const modes = [
+  {
+    id: 'games',
+    label: 'Games',
+    caption: 'Games are how I switch off after a long build. I still notice the frame rate.',
+  },
+  {
+    id: 'coffee',
+    label: 'Coffee',
+    caption: 'Coffee runs the morning audits, and most of the afternoon ones too.',
+  },
+] as const;
+---
+
+<figure class="otc" data-otc data-mode="games">
+  <figcaption class="otc-head">
+    <span class="label">Off the clock</span>
+    <span class="otc-tabs" role="group" aria-label="Off the clock">
+      {
+        modes.map((mode, i) => (
+          <button type="button" class="otc-tab" data-pick={mode.id} data-caption={mode.caption} aria-pressed={i === 0 ? 'true' : 'false'}>
+            {mode.label}
+          </button>
+        ))
+      }
+    </span>
+  </figcaption>
+
+  <svg
+    class="otc-art"
+    viewBox="0 0 40 28"
+    shape-rendering="crispEdges"
+    aria-hidden="true"
+    width="320"
+    height="224"
+  >
+    {desk.map(([x, y, w, h, fill]) => <rect x={x} y={y} width={w} height={h} fill={fill} />)}
+    <g class="obj" data-obj="games">
+      {monitor.map(([x, y, w, h, fill]) => <rect x={x} y={y} width={w} height={h} fill={fill} />)}
+      <g class="sprite">
+        {sprite.map(([x, y, w, h, fill]) => <rect x={x} y={y} width={w} height={h} fill={fill} />)}
+      </g>
+      <g class="coin">
+        {coin.map(([x, y, w, h, fill]) => <rect x={x} y={y} width={w} height={h} fill={fill} />)}
+      </g>
+      {controller.map(([x, y, w, h, fill]) => <rect x={x} y={y} width={w} height={h} fill={fill} />)}
+    </g>
+    <g class="obj" data-obj="coffee">
+      {mug.map(([x, y, w, h, fill]) => <rect x={x} y={y} width={w} height={h} fill={fill} />)}
+      {
+        steam.map((wisp, i) => (
+          <g class="wisp" style={`--d: ${i * 0.9}s`}>
+            {wisp.map(([x, y, w, h, fill]) => <rect x={x} y={y} width={w} height={h} fill={fill} />)}
+          </g>
+        ))
+      }
+    </g>
+  </svg>
+
+  <p class="otc-caption" aria-live="polite">{modes[0].caption}</p>
+</figure>
+
+<script>
+  for (const card of document.querySelectorAll<HTMLElement>('[data-otc]')) {
+    const caption = card.querySelector('.otc-caption');
+    const tabs = [...card.querySelectorAll<HTMLButtonElement>('[data-pick]')];
+    const pick = (mode: string | undefined) => {
+      if (!mode || card.dataset['mode'] === mode) return;
+      card.dataset['mode'] = mode;
+      for (const tab of tabs) {
+        const on = tab.dataset['pick'] === mode;
+        tab.setAttribute('aria-pressed', String(on));
+        if (on && caption) caption.textContent = tab.dataset['caption'] ?? '';
+      }
+    };
+    for (const tab of tabs) tab.addEventListener('click', () => pick(tab.dataset['pick']));
+    // Tapping or (with a mouse) hovering a thing on the desk picks it too.
+    for (const obj of card.querySelectorAll<SVGGElement>('[data-obj]')) {
+      obj.addEventListener('click', () => pick(obj.dataset['obj']));
+      obj.addEventListener('pointerenter', (e) => {
+        if (e.pointerType === 'mouse') pick(obj.dataset['obj']);
+      });
+    }
+    // Idle animations only run while the card is on screen.
+    new IntersectionObserver(([entry]) => {
+      card.classList.toggle('is-live', Boolean(entry?.isIntersecting));
+    }).observe(card);
+  }
+</script>
+
+<style>
+  .otc {
+    margin: 0;
+    padding: var(--space-4);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-float);
+  }
+
+  .otc-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-3);
+    margin-block-end: var(--space-4);
+  }
+
+  .otc-tabs {
+    display: inline-flex;
+    gap: var(--space-1);
+    padding: 3px;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-pill);
+  }
+
+  .otc-tab {
+    padding: 0.2rem 0.75rem;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--color-text-muted);
+    font: inherit;
+    font-size: var(--text-sm);
+    cursor: pointer;
+    transition:
+      background-color var(--duration-fast) var(--ease-out),
+      color var(--duration-fast) var(--ease-out);
+  }
+
+  .otc-tab[aria-pressed='true'] {
+    background: var(--color-text);
+    color: var(--color-bg);
+  }
+
+  .otc-art {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius-sm);
+    /* Always a dark little room, in both themes, so the pixel colours read the same. */
+    background: #1a1714;
+  }
+
+  .obj {
+    cursor: pointer;
+    transition: opacity 0.25s var(--ease-out);
+  }
+
+  /* The thing you picked stays lit; the rest steps back. */
+  .otc[data-mode='games'] [data-obj='coffee'],
+  .otc[data-mode='coffee'] [data-obj='games'] {
+    opacity: 0.35;
+  }
+
+  .otc-caption {
+    margin-block-start: var(--space-4);
+    min-height: 3.2em; /* room for two lines, so switching never shifts the page */
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .sprite,
+  .wisp {
+    transform-box: fill-box;
+  }
+
+  .otc.is-live .sprite {
+    animation: hop 1.6s var(--ease-out) infinite;
+  }
+
+  .otc.is-live .coin {
+    animation: blink 1.6s steps(2, jump-none) infinite;
+  }
+
+  .otc.is-live .wisp {
+    animation: rise 1.8s linear infinite;
+    animation-delay: var(--d);
+  }
+
+  @keyframes hop {
+    0%,
+    55%,
+    100% {
+      transform: translateY(0);
+    }
+    70% {
+      transform: translateY(-3px);
+    }
+    85% {
+      transform: translateY(-1px);
+    }
+  }
+
+  @keyframes blink {
+    50% {
+      opacity: 0.2;
+    }
+  }
+
+  @keyframes rise {
+    0% {
+      transform: translateY(1px);
+      opacity: 0;
+    }
+    30% {
+      opacity: 0.9;
+    }
+    100% {
+      transform: translateY(-3px);
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .otc.is-live .sprite,
+    .otc.is-live .coin,
+    .otc.is-live .wisp {
+      animation: none;
+    }
+  }
+</style>

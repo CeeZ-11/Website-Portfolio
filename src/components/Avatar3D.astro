@@ -1,0 +1,126 @@
+---
+// The pixel-art avatar, extruded into 3D with stacked CSS layers (no WebGL, no library), turning
+// its head toward the mouse while it's on screen. Layers come from scripts/make-avatar.cjs.
+import avatarUrl from '../assets/avatar.svg?url';
+import featuresUrl from '../assets/avatar-features.svg?url';
+
+interface Props {
+  alt: string;
+}
+const { alt } = Astro.props;
+
+// Copies of the avatar stacked behind the front one, 1.5px apart, darkened: they form its sides.
+const SLICES = 12;
+---
+
+<div class="avatar3d" data-avatar3d>
+  <div class="head">
+    {
+      Array.from({ length: SLICES }, (_, i) => (
+        <img
+          class="slice"
+          src={avatarUrl}
+          alt=""
+          width="96"
+          height="96"
+          decoding="async"
+          style={`--z: ${-(i + 1) * 1.5}px`}
+        />
+      ))
+    }
+    <img class="face" src={avatarUrl} alt={alt} width="96" height="96" decoding="async" />
+    <img class="features" src={featuresUrl} alt="" width="96" height="96" decoding="async" />
+  </div>
+</div>
+
+<style>
+  .avatar3d {
+    /* 32x32 art at exactly 3x, so every pixel stays a crisp 3x3 square when facing forward. */
+    width: 6rem;
+    height: 6rem;
+    flex: none;
+    perspective: 500px;
+  }
+
+  .head {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    /* Resting pose: turned slightly, so the depth shows on touch screens too. */
+    transform: rotateX(var(--rx, 6deg)) rotateY(var(--ry, -16deg));
+    transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .head img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .slice {
+    transform: translateZ(var(--z));
+    filter: brightness(0.7);
+  }
+
+  /* Eyes, brows, nose and smile float just in front of the face for a little parallax. */
+  .features {
+    transform: translateZ(3px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .head {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-avatar3d]');
+  const head = root?.querySelector<HTMLElement>('.head');
+  const mouse = matchMedia('(hover: hover) and (pointer: fine)');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  // Mouse users only, and never with reduced motion: touch screens keep the resting pose.
+  if (root && head && mouse.matches && !reduce.matches) {
+    let visible = false;
+    let frame = 0;
+    let x = 0;
+    let y = 0;
+
+    const rest = () => {
+      head.style.removeProperty('--rx');
+      head.style.removeProperty('--ry');
+    };
+
+    // Turn toward the pointer; the angle eases off with distance so it never flips around.
+    const look = () => {
+      frame = 0;
+      const box = root.getBoundingClientRect();
+      const dx = x - (box.left + box.width / 2);
+      const dy = y - (box.top + box.height / 2);
+      const ry = (dx / (Math.abs(dx) + 300)) * 40;
+      const rx = (-dy / (Math.abs(dy) + 300)) * 30;
+      head.style.setProperty('--ry', `${ry.toFixed(1)}deg`);
+      head.style.setProperty('--rx', `${rx.toFixed(1)}deg`);
+    };
+
+    new IntersectionObserver(([entry]) => {
+      visible = entry?.isIntersecting ?? false;
+      if (!visible) rest();
+    }).observe(root);
+
+    addEventListener(
+      'pointermove',
+      (event) => {
+        if (!visible || event.pointerType !== 'mouse') return;
+        x = event.clientX;
+        y = event.clientY;
+        if (!frame) frame = requestAnimationFrame(look);
+      },
+      { passive: true },
+    );
+    document.documentElement.addEventListener('mouseleave', rest);
+  }
+</script>

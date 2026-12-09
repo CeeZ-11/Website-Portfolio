@@ -1,0 +1,309 @@
+---
+// Background for the intro: a sheet of small squares seen in perspective, like a floor running
+// away from you. A slow swell rolls across it like calm water; under the mouse (or a finger tap)
+// it rises in a soft mound whose squares grow and warm to the accent colour, then sinks back.
+// Plain canvas 2D, no library.
+// Speed rules: it starts only after the page has loaded (never delays LCP), draws the swell at
+// 20 fps (60 only while a mound moves), stops off screen and in hidden tabs, and is a still
+// sheet for people who turn off animations.
+---
+
+<canvas class="hero-field" aria-hidden="true"></canvas>
+
+<style>
+  .hero-field {
+    position: absolute;
+    z-index: -1;
+    top: -9rem;
+    left: 50%;
+    width: 100vw;
+    height: 52rem;
+    translate: -50% 0;
+    pointer-events: none;
+    /* Drawn at one canvas pixel per CSS pixel and scaled up crisply on sharper screens: a
+       quarter of the work on phones, and the squares stay sharp. */
+    image-rendering: pixelated;
+    opacity: 0;
+    transition: opacity 0.8s var(--ease-out);
+    /* Fade out at every edge so the sheet never ends in a hard line. */
+    mask-image:
+      linear-gradient(to bottom, transparent, #000 22%, #000 60%, transparent 96%),
+      linear-gradient(to right, transparent, #000 15%, #000 85%, transparent);
+    mask-composite: intersect;
+  }
+
+  .hero-field.is-ready {
+    opacity: 1;
+  }
+</style>
+
+<script>
+  const canvas = document.querySelector<HTMLCanvasElement>('.hero-field');
+  const ctx = canvas?.getContext('2d');
+
+  if (canvas && ctx) {
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+    // The sheet is a flat floor at height 0 seen from a camera 1 unit above it. A point at depth z
+    // lands at screen y = horizon + focal / z, so rows bunch up toward the top.
+    // Tuned to be easy on the eye: sparse, tiny, faint squares on a slow swell, like calm water,
+    // and under the mouse a soft mound that rises, warms up and sinks back.
+    const NEAR_GAP = 26; // spacing between squares at the bottom edge, CSS px
+    const MAX_RIPPLES = 16;
+    const LIFE = 1.6; // seconds a mound takes to sink back
+    const RADIUS = 0.07; // mound size when it appears, world units
+    const SPREAD = 0.035; // how much wider it gets per second as it sinks
+    const LIFT = 0.018; // mound height, world units
+    const FADE_IN = 0.15; // seconds for a mound to rise, so nothing pops
+    const SWELL = 0.011; // height of the always-on swell, world units
+    const SWELL_SPEED = 0.9; // radians per second: one swell passes every ~7 seconds
+    // The swell moves squares only ~10 px a second and they snap to whole pixels, so 20 fps looks
+    // the same as 60 and costs a third.
+    const IDLE_FRAME_MS = 1000 / 20;
+
+    type Ripple = { x: number; z: number; born: number; strength: number };
+    const ripples: Ripple[] = [];
+
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
+    let horizon = 0;
+    let focal = 0;
+    let step = 0; // world spacing between squares
+    let zNear = 0;
+    let zFar = 0;
+    let base: number[] = [111, 109, 104];
+    let accent: number[] = [255, 138, 61];
+    let visible = false;
+    let frame = 0;
+    let lastDraw = 0;
+    let lastDrop = { x: 1e9, z: 1e9, t: 0 };
+    // Pixels are written straight into this buffer: far faster than drawing thousands of
+    // rectangles one by one.
+    let colSin1 = new Float32Array(0);
+    let colCos1 = new Float32Array(0);
+    let colSin2 = new Float32Array(0);
+    let colCos2 = new Float32Array(0);
+    let colOffset = 0; // index of the column at x = 0
+    let image: ImageData | null = null;
+    let pixels = new Uint32Array(0);
+
+    // Colours come from the theme tokens, so the sheet follows light/dark.
+    const token = (name: string, fallback: number[]) => {
+      const hex = getComputedStyle(document.documentElement).getPropertyValue(name).trim().slice(1);
+      return hex.length === 6 ? [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)) : fallback;
+    };
+    const readColour = () => {
+      base = token('--color-text-muted', base);
+      accent = token('--color-accent', accent);
+    };
+    // Canvas pixels are stored as RGBA bytes; on little-endian machines that reads as ABGR.
+    const pack = ([r, g, b]: number[], alpha: number) =>
+      ((Math.round(alpha * 255) << 24) | (b! << 16) | (g! << 8) | r!) >>> 0;
+
+    const resize = () => {
+      const box = canvas.getBoundingClientRect();
+      dpr = 1;
+      width = box.width;
+      height = box.height;
+      canvas.width = Math.max(1, Math.round(width * dpr));
+      canvas.height = Math.max(1, Math.round(height * dpr));
+      image = ctx.createImageData(canvas.width, canvas.height);
+      pixels = new Uint32Array(image.data.buffer);
+      horizon = -0.9 * height; // above the canvas: we only see the floor, not the horizon
+      focal = 1.5 * height;
+      zNear = focal / (height - horizon);
+      zFar = focal / (0 - horizon);
+      // Screen spacing at depth z is focal * step / z^2; pick step so the nearest rows are NEAR_GAP apart.
+      step = (NEAR_GAP * zNear * zNear) / focal;
+      // The swell is two sine waves; their across-the-sheet part depends only on the column,
+      // so it is worked out once here instead of for every square on every frame.
+      const maxCols = Math.ceil(((width / 2) * zFar * 1.05) / focal / step) + 1;
+      colOffset = maxCols;
+      const n = maxCols * 2 + 1;
+      colSin1 = new Float32Array(n);
+      colCos1 = new Float32Array(n);
+      colSin2 = new Float32Array(n);
+      colCos2 = new Float32Array(n);
+      for (let i = 0; i < n; i++) {
+        const x = (i - colOffset) * step;
+        colSin1[i] = Math.sin(x * 9);
+        colCos1[i] = Math.cos(x * 9);
+        colSin2[i] = Math.sin(-x * 6);
+        colCos2[i] = Math.cos(-x * 6);
+      }
+    };
+
+    const draw = (now: number) => {
+      if (!image) return;
+      pixels.fill(0);
+      const cw = canvas.width;
+      const ch = canvas.height;
+      const cx = width / 2;
+
+      // Work out each live ring once per frame: where its front is, how strong, and the band of
+      // distances it touches (squares outside every band skip the maths entirely).
+      const t = reduce.matches ? 0 : (now / 1000) * SWELL_SPEED;
+      const mounds = ripples.map((r) => {
+        const age = (now - r.born) / 1000;
+        const radius = RADIUS + age * SPREAD;
+        const fade = Math.min(1, age / FADE_IN) * (1 - age / LIFE) ** 2 * r.strength;
+        const reach = radius * 2.5;
+        return { x: r.x, z: r.z, fade, inv: 1 / (radius * radius), reach2: reach * reach };
+      });
+
+      const firstRow = Math.ceil(zNear / step) * step;
+      for (let z = firstRow; z <= zFar; z += step) {
+        const scale = focal / z;
+        const baseY = horizon + scale; // camera height is 1
+        const depth = (z - zNear) / (zFar - zNear); // 0 near, 1 far
+        const restSize = Math.max(1, Math.round(dpr));
+        const xMax = (cx / scale) * 1.05;
+        const firstCol = -Math.floor(xMax / step) * step;
+        const restAlpha = 0.42 - depth * 0.2;
+        const rest = pack(base, Math.max(0.06, restAlpha));
+        const brighter = pack(base, Math.min(0.6, restAlpha + 0.08));
+        const rowA = z * 5 - t;
+        const rowB = z * 12 - t * 0.8;
+        const sinA = Math.sin(rowA);
+        const cosA = Math.cos(rowA);
+        const sinB = Math.sin(rowB);
+        const cosB = Math.cos(rowB);
+        const still = reduce.matches;
+
+        for (let x = firstCol, col = colOffset + Math.round(firstCol / step); x <= xMax; x += step, col++) {
+          let h = 0;
+          for (const m of mounds) {
+            const dx = x - m.x;
+            const dz = z - m.z;
+            const d2 = dx * dx + dz * dz;
+            if (d2 > m.reach2) continue;
+            h += LIFT * m.fade * Math.exp(-d2 * m.inv); // a smooth bell-shaped bump
+          }
+          h = Math.min(h, LIFT * 1.2); // overlapping mounds never stack into a spike
+          // Two slow, crossing swells moving over the whole sheet, like water.
+          const swell = still
+            ? 0
+            : SWELL *
+              (0.6 * (colSin1[col]! * cosA + colCos1[col]! * sinA) +
+                0.4 * (colSin2[col]! * cosB + colCos2[col]! * sinB));
+
+          const px = Math.round((cx + x * scale) * dpr);
+          const py = Math.round((baseY - (h + swell) * scale) * dpr);
+          let colour = swell > SWELL * 0.5 ? brighter : rest;
+          let size = restSize;
+          if (h > LIFT * 0.02) {
+            const lifted = h / LIFT; // 0 .. 1.2
+            // Raised squares grow, brighten and blend toward the accent colour.
+            const t = Math.min(1, lifted * 1.4);
+            const mix = base.map((c, i) => Math.round(c + (accent[i]! - c) * t));
+            colour = pack(mix, Math.min(0.9, restAlpha + lifted * 0.55));
+            size = Math.max(1, Math.round((1 + lifted * 1.6) * dpr));
+          }
+          for (let yy = 0; yy < size; yy++) {
+            const row = py + yy;
+            if (row < 0 || row >= ch) continue;
+            for (let xx = 0; xx < size; xx++) {
+              const col = px + xx;
+              if (col >= 0 && col < cw) pixels[row * cw + col] = colour;
+            }
+          }
+        }
+      }
+      ctx.putImageData(image, 0, 0);
+    };
+
+    const tick = (now: number) => {
+      frame = 0;
+      while (ripples.length && (now - ripples[0]!.born) / 1000 > LIFE) ripples.shift();
+      // Full speed while a mound is moving; the slow swell alone only needs 20 fps.
+      if (ripples.length || now - lastDraw >= IDLE_FRAME_MS) {
+        lastDraw = now;
+        draw(now);
+      }
+      // Runs only while on screen in a visible tab; with animations off the sheet stays still.
+      if (visible && !document.hidden && !reduce.matches) frame = requestAnimationFrame(tick);
+    };
+
+    const wake = () => {
+      if (!frame && visible && !document.hidden && !reduce.matches) {
+        frame = requestAnimationFrame(tick);
+      }
+    };
+
+    // Screen point -> spot on the floor (ignoring ripples), or null above the sheet.
+    const toFloor = (clientX: number, clientY: number) => {
+      const box = canvas.getBoundingClientRect();
+      const sy = clientY - box.top - horizon;
+      if (sy <= 0) return null;
+      const z = focal / sy;
+      if (z < zNear * 0.9 || z > zFar) return null;
+      return { x: ((clientX - box.left - width / 2) * z) / focal, z };
+    };
+
+    const drop = (clientX: number, clientY: number, strength: number) => {
+      if (reduce.matches || !visible) return;
+      const spot = toFloor(clientX, clientY);
+      if (!spot) return;
+      const now = performance.now();
+      // A new ring every so often while the mouse moves, not on every event.
+      const moved = Math.hypot(spot.x - lastDrop.x, spot.z - lastDrop.z);
+      if (strength < 1 && (moved < 0.02 || now - lastDrop.t < 60)) return;
+      lastDrop = { ...spot, t: now };
+      ripples.push({ ...spot, born: now, strength });
+      if (ripples.length > MAX_RIPPLES) ripples.shift();
+      wake();
+    };
+
+    const init = () => {
+      readColour();
+      resize();
+      draw(performance.now());
+      canvas.classList.add('is-ready');
+
+      new IntersectionObserver(([entry]) => {
+        visible = entry?.isIntersecting ?? false;
+        wake();
+      }).observe(canvas);
+
+      new ResizeObserver(() => {
+        resize();
+        draw(performance.now());
+      }).observe(canvas);
+
+      // Follow the theme: the toggle sets data-theme, the OS setting changes the media query.
+      const recolour = () => {
+        readColour();
+        draw(performance.now());
+      };
+      new MutationObserver(recolour).observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['data-theme'],
+      });
+      matchMedia('(prefers-color-scheme: light)').addEventListener('change', recolour);
+
+      addEventListener(
+        'pointermove',
+        (event) => {
+          if (event.pointerType === 'mouse') drop(event.clientX, event.clientY, 0.6);
+        },
+        { passive: true },
+      );
+      // A tap or click drops one bigger ripple (this is how phones get to play).
+      addEventListener('pointerdown', (event) => drop(event.clientX, event.clientY, 1), {
+        passive: true,
+      });
+      document.addEventListener('visibilitychange', wake);
+      reduce.addEventListener('change', () => (reduce.matches ? draw(0) : wake()));
+    };
+
+    // Wait for the page to finish loading, then for an idle moment, so this never competes with
+    // the first paint.
+    const whenIdle = () =>
+      'requestIdleCallback' in window
+        ? requestIdleCallback(init, { timeout: 1500 })
+        : setTimeout(init, 200);
+    if (document.readyState === 'complete') whenIdle();
+    else addEventListener('load', whenIdle, { once: true });
+  }
+</script>

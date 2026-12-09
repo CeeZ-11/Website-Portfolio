@@ -222,11 +222,27 @@ const cells = [
     el.classList.add('pending');
   }
 
-  // LCP: the latest candidate before the first interaction.
+  // A page that loads in a background tab doesn't paint until it's shown, so its LCP is
+  // meaningless. Like Google's web-vitals library, ignore LCP from after the page was first hidden.
+  let firstHidden = document.visibilityState === 'hidden' ? 0 : Infinity;
+  document.addEventListener(
+    'visibilitychange',
+    (e) => {
+      if (document.visibilityState === 'hidden') firstHidden = Math.min(firstHidden, e.timeStamp);
+    },
+    { capture: true },
+  );
+
+  // LCP: the latest candidate before the first interaction (and before the page was hidden).
   if (supported.includes('largest-contentful-paint')) {
     new PerformanceObserver((list) => {
-      const last = list.getEntries().at(-1);
+      const last = list.getEntries().filter((e) => e.startTime < firstHidden).at(-1);
       if (last) show('lcp', formatMs(last.startTime), 'lcp', last.startTime);
+      else if (firstHidden === 0) {
+        show('lcp', 'n/a');
+        const valueEl = badge?.querySelector<HTMLElement>('[data-metric="lcp"] [data-value]');
+        if (valueEl) valueEl.title = 'This page loaded in a background tab, so its load time isn’t meaningful';
+      }
     }).observe({ type: 'largest-contentful-paint', buffered: true });
   } else unsupported('lcp');
 

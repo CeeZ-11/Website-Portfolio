@@ -7,6 +7,11 @@ import ThemeToggle from '../components/ThemeToggle.astro';
 import Dock from '../components/Dock.astro';
 import ScreensWall from '../components/ScreensWall.astro';
 import SpeedBadge from '../components/SpeedBadge.astro';
+import Avatar3D from '../components/Avatar3D.astro';
+import HeroField from '../components/HeroField.astro';
+import OffTheClock from '../components/OffTheClock.astro';
+import ContactCard from '../components/ContactCard.astro';
+import avatarUrl from '../assets/avatar.svg?url';
 import { site } from '../data/site';
 import { work } from '../data/work';
 import { earlier } from '../data/earlier';
@@ -16,35 +21,50 @@ const year = new Date().getFullYear();
 ---
 
 <Base>
-  <div class="container topbar">
-    <span class="label topbar-time"><LocalTime /></span>
-    <ThemeToggle />
+  <div class="topbar">
+    <div class="container topbar-inner">
+      <a class="mini-avatar" href="#" aria-label="Back to top" tabindex="-1">
+        <img src={avatarUrl} alt="" width="32" height="32" />
+      </a>
+      <ThemeToggle />
+    </div>
   </div>
   <main class="container page">
     <header class="intro" aria-labelledby="name">
-      <h1 id="name" class="name">{site.name}</h1>
-      <p class="hero">
+      <HeroField />
+      <div class="identity enter" style="--i: 0">
+        <Avatar3D alt={`Pixel-art portrait of ${site.name}`} />
+        <div>
+          <div class="name-row">
+            <h1 id="name" class="name">{site.name}</h1>
+            <span class="name-time"><LocalTime /></span>
+          </div>
+          <p class="role">Web developer · web performance, SEO and automation</p>
+        </div>
+      </div>
+      <p class="hero enter" style="--i: 1">
         I make websites fast <span class="muted">and automate the busywork around them.</span>
       </p>
-      <div class="lede">
+      <div class="lede enter" style="--i: 2">
         <p>
-          I'm a web developer working on property-management websites. I run technical SEO and
-          Core Web Vitals work, and I build the internal tools behind it: speed audits, analytics
-          checks and QA automation with TypeScript, Playwright, n8n and Slack.
+          I'm a web developer working on <strong>property-management websites</strong>. I run
+          technical SEO and <strong>Core Web Vitals</strong> work, and I build the internal tools
+          behind it: speed audits, analytics checks and QA automation with{' '}
+          <strong>TypeScript, Playwright, n8n and Slack</strong>.
         </p>
         <p>
           Every project below has a live demo, run on my own sites or sample data. No client data.
         </p>
       </div>
-      <div class="actions">
+      <div class="actions enter" style="--i: 3">
         <a class="btn btn-primary" href="#work">See the work <span aria-hidden="true">↓</span></a>
         <a class="btn" href={`mailto:${site.email}`}>Email me</a>
       </div>
-      <p class="status">
+      <p class="status enter" style="--i: 4">
         <span class="dot" aria-hidden="true"></span>
-        {site.location.city}, {site.location.country} · working remotely
+        Working remotely from the {site.location.country}
       </p>
-      <SpeedBadge />
+      <div class="enter" style="--i: 5"><SpeedBadge /></div>
     </header>
 
     <section aria-labelledby="work">
@@ -55,11 +75,18 @@ const year = new Date().getFullYear();
     <section aria-labelledby="screens">
       <SectionHead id="screens" label="Screens" />
       <ScreensWall />
-      <p class="wall-note label">Hover to pause · click a screen to open its demo</p>
+      <p class="wall-note label">The wall moves as you scroll · click a screen to open its demo</p>
     </section>
 
     <section aria-labelledby="about">
       <SectionHead id="about" label="About" />
+      <div class="about-top">
+        <div>
+          <p class="statement">I taught web development before I built for the web.</p>
+          <p class="statement-sub">Off the clock: games and good coffee.</p>
+        </div>
+        <OffTheClock />
+      </div>
       <div class="prose">
         <p>
           I started as an IT instructor, teaching senior high students web development. After a few
@@ -68,7 +95,7 @@ const year = new Date().getFullYear();
           businesses.
         </p>
         <p>
-          Since 2025 I've worked on property-management websites, building them and, more and more,
+          Since 2025 I've worked on property-management websites, building them and, increasingly,
           the automation and testing tools behind them. I hold a BS in Information Technology from
           the University of St. La Salle.
         </p>
@@ -144,11 +171,8 @@ const year = new Date().getFullYear();
     <section aria-labelledby="contact" class="contact">
       <SectionHead id="contact" label="Contact" />
       <p class="say-hello">Say hello.</p>
-      <a class="email" href={`mailto:${site.email}`}>{site.email}</a>
-      <ul class="socials">
-        <li><a href={site.links.linkedin} rel="noopener">LinkedIn ↗</a></li>
-        <li><a href={site.links.github} rel="noopener">GitHub ↗</a></li>
-      </ul>
+      <p class="say-sub">Work, a question, or just a good game recommendation.</p>
+      <ContactCard />
     </section>
 
     <footer class="footer label">
@@ -160,6 +184,21 @@ const year = new Date().getFullYear();
 </Base>
 
 <script>
+  // The small avatar in the top bar appears once the big one has scrolled out of view.
+  const big = document.querySelector('[data-avatar3d]');
+  const mini = document.querySelector<HTMLElement>('.mini-avatar');
+  if (big && mini) {
+    new IntersectionObserver(([entry]) => {
+      const show = !(entry?.isIntersecting ?? true);
+      mini.classList.toggle('is-shown', show);
+      mini.tabIndex = show ? 0 : -1;
+    }).observe(big);
+    mini.addEventListener('click', (event) => {
+      event.preventDefault();
+      scrollTo({ top: 0 });
+    });
+  }
+
   // The old React site used hash routes (#/about, #/resume, #/portfolio). Send them to the
   // matching section so old shared links still land somewhere sensible.
   const legacy: Record<string, string> = {
@@ -175,20 +214,73 @@ const year = new Date().getFullYear();
 </script>
 
 <style>
+  /* Top bar: stays at the top while scrolling, with a soft fade so text slides under it. */
   .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: linear-gradient(var(--color-bg) 55%, transparent);
+    pointer-events: none;
+  }
+
+  .topbar-inner {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding-block-start: var(--space-6);
+    padding-block: var(--space-4) var(--space-6);
   }
 
-  .topbar-time {
-    text-transform: none;
-    letter-spacing: 0;
+  .topbar-inner > :global(*) {
+    pointer-events: auto;
+  }
+
+  .mini-avatar {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface);
+    opacity: 0;
+    scale: 0.6;
+    pointer-events: none;
+    transition:
+      opacity var(--duration-base) var(--ease-out),
+      scale var(--duration-base) var(--ease-out);
+  }
+
+  /* Exactly 32px: one screen pixel per art pixel, so it stays crisp. */
+  .mini-avatar img {
+    width: 32px;
+    height: 32px;
+  }
+
+  .topbar-inner > .mini-avatar.is-shown {
+    opacity: 1;
+    scale: 1;
+    pointer-events: auto;
+  }
+
+  /* Intro elements slide up into place once, in sequence. Transform and opacity only, short,
+     and off for reduced motion. The text is never fully transparent, so it still paints at once
+     and the page's load time (LCP) is unchanged. */
+  @media (prefers-reduced-motion: no-preference) {
+    .enter {
+      animation: enter 0.6s var(--ease-out) both;
+      animation-delay: calc(var(--i, 0) * 70ms);
+    }
+  }
+
+  @keyframes enter {
+    from {
+      opacity: 0.05;
+      translate: 0 14px;
+    }
   }
 
   .page {
-    padding-block: var(--space-12) var(--space-24);
+    padding-block: var(--space-6) var(--space-24);
     display: grid;
     gap: var(--space-24);
   }
@@ -198,10 +290,46 @@ const year = new Date().getFullYear();
   }
 
   /* Intro */
+  .intro {
+    position: relative;
+    isolation: isolate; /* keeps the background grid behind the text, above the page colour */
+  }
+
+  .identity {
+    display: flex;
+    align-items: center;
+    gap: var(--space-6);
+    margin-block-end: var(--space-8);
+  }
+
+  .name-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-3);
+  }
+
   .name {
     font-size: var(--text-lg);
-    font-weight: 500;
-    margin-block-end: var(--space-6);
+    font-weight: 600;
+  }
+
+  .name-time {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--color-text-faint);
+  }
+
+  .identity .role {
+    margin-block-start: var(--space-1);
+    color: var(--color-text-muted);
+    font-size: var(--text-base);
+    font-weight: 400;
+  }
+
+  .lede strong {
+    color: var(--color-text);
+    font-weight: 600;
   }
 
   .hero {
@@ -293,6 +421,29 @@ const year = new Date().getFullYear();
   }
 
   /* About */
+  .about-top {
+    display: grid;
+    grid-template-columns: 1fr 20rem;
+    align-items: center;
+    gap: var(--space-12);
+    margin-block-end: var(--space-12);
+  }
+
+  .statement {
+    font-size: var(--text-hero);
+    font-weight: 600;
+    line-height: var(--leading-tight);
+    letter-spacing: var(--tracking-tight);
+    max-width: 14ch;
+  }
+
+  .statement-sub {
+    margin-block-start: var(--space-4);
+    color: var(--color-text-faint);
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+  }
+
   .prose {
     display: grid;
     gap: var(--space-4);
@@ -376,26 +527,20 @@ const year = new Date().getFullYear();
   }
 
   /* Contact */
+  .contact {
+    text-align: center;
+  }
+
   .say-hello {
-    font-size: var(--text-hero);
+    margin-block-start: var(--space-8);
+    font-size: clamp(3rem, 9vw, 6rem);
     font-weight: 600;
-    letter-spacing: var(--tracking-tight);
-    line-height: var(--leading-tight);
+    letter-spacing: -0.04em;
+    line-height: 1;
   }
 
-  .email {
-    display: inline-block;
-    margin-block-start: var(--space-4);
-    font-size: var(--text-xl);
-    font-weight: 500;
-  }
-
-  .socials {
-    list-style: none;
-    padding: 0;
-    display: flex;
-    gap: var(--space-6);
-    margin-block-start: var(--space-6);
+  .say-sub {
+    margin-block: var(--space-4) var(--space-12);
     color: var(--color-text-muted);
   }
 
@@ -411,7 +556,21 @@ const year = new Date().getFullYear();
     letter-spacing: 0;
   }
 
+  @media (max-width: 48rem) {
+    .about-top {
+      grid-template-columns: 1fr;
+      gap: var(--space-8);
+    }
+  }
+
   @media (max-width: 40rem) {
+    /* On phones the avatar sits above the name, like a profile card. */
+    .identity {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--space-4);
+    }
+
     .skill-row,
     .timeline-row,
     .earlier {

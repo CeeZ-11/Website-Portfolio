@@ -1,0 +1,429 @@
+---
+// A chat-style contact card. Visitors tap a question; it appears as their message, then a short
+// reply with the matching links. Every answer is written here at build time from site.ts, so the
+// script only copies them into the chat.
+// Without JavaScript the questions do nothing, but the email and profile links under the card
+// still work. The chat area has a fixed height, so new messages never push the page around.
+import { site } from '../data/site';
+import LocalTime from './LocalTime.astro';
+import avatarUrl from '../assets/avatar.svg?url';
+
+const firstName = site.name.split(' ')[0];
+const intro = [`Hi, I'm ${firstName}.`, 'Ask me anything below.'];
+
+type Link = { label: string; href: string; primary?: boolean; external?: boolean };
+type Answer = { id: string; question: string; reply: string; links: Link[]; copy?: boolean };
+
+const mailto = `mailto:${site.email}`;
+const answers: Answer[] = [
+  {
+    id: 'email',
+    question: 'What’s your email?',
+    reply: `It’s ${site.email}.`,
+    links: [{ label: 'Email me', href: mailto, primary: true }],
+    copy: true,
+  },
+  {
+    id: 'work',
+    question: 'What do you work on?',
+    reply:
+      'Fast websites, technical SEO, and tools that automate the busywork. A few of them are live demos on this page.',
+    links: [{ label: 'See my work', href: '#work', primary: true }],
+  },
+  {
+    id: 'cv',
+    question: 'Can I see your CV?',
+    reply: 'No PDF yet, but my full experience is right here on this page.',
+    links: [{ label: 'Jump to experience', href: '#experience', primary: true }],
+  },
+  {
+    id: 'talk',
+    question: 'Can we have a call?',
+    reply: `Sure. Email me a couple of times that suit you. I’m in ${site.location.city} (GMT+8).`,
+    links: [{ label: 'Email me', href: mailto, primary: true }],
+  },
+  {
+    id: 'elsewhere',
+    question: 'Where else can I find you?',
+    reply: 'LinkedIn for my work history, GitHub for code.',
+    links: [
+      { label: 'LinkedIn ↗', href: site.links.linkedin, external: true },
+      { label: 'GitHub ↗', href: site.links.github, external: true },
+    ],
+  },
+];
+---
+
+<div class="chat" data-chat>
+  <div class="chat-head">
+    <img class="chat-avatar" src={avatarUrl} alt="" width="40" height="40" />
+    <div>
+      <p class="chat-name">{site.name}</p>
+      <p class="chat-meta"><LocalTime /></p>
+    </div>
+    <span class="online" title="Usually replies within a day"></span>
+  </div>
+
+  <ol class="log" aria-live="polite" data-log>
+    {
+      intro.map((text, i) => (
+        <li class="msg from-me" style={`--i: ${i}`}>
+          {text}
+        </li>
+      ))
+    }
+  </ol>
+
+  <div class="questions" role="group" aria-label="Questions you can ask">
+    {
+      answers.map((a) => (
+        <button type="button" class="question" data-ask={a.id}>
+          {a.question}
+        </button>
+      ))
+    }
+  </div>
+
+  {/* Message shells built here (not in the script) so this component's styles apply to them. */}
+  <template data-you><li class="msg from-you"></li></template>
+  <template data-typing>
+    <li class="msg from-me typing" aria-label="Typing"><span></span><span></span><span></span></li>
+  </template>
+  {
+    answers.map((a) => (
+      <template data-answer={a.id}>
+        <li class="msg from-me">
+          <p>{a.reply}</p>
+          <span class="msg-links">
+            {a.links.map((l) => (
+              <a
+                class={`btn ${l.primary ? 'btn-primary' : ''}`}
+                href={l.href}
+                rel={l.external ? 'noopener' : undefined}
+              >
+                {l.label}
+              </a>
+            ))}
+            {a.copy && (
+              <button type="button" class="btn" data-copy={site.email}>
+                Copy
+              </button>
+            )}
+          </span>
+        </li>
+      </template>
+    ))
+  }
+</div>
+
+<p class="fallback">
+  <a href={mailto}>{site.email}</a>
+  <span aria-hidden="true">·</span>
+  <a href={site.links.linkedin} rel="noopener">LinkedIn</a>
+  <span aria-hidden="true">·</span>
+  <a href={site.links.github} rel="noopener">GitHub</a>
+</p>
+
+<script>
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  for (const chat of document.querySelectorAll<HTMLElement>('[data-chat]')) {
+    const log = chat.querySelector<HTMLOListElement>('[data-log]');
+    if (!log) continue;
+
+    // Play the intro pop-in once, the first time the card is mostly in view.
+    if (!reduce.matches) {
+      chat.classList.add('is-waiting');
+      const io = new IntersectionObserver(
+        ([entry]) => {
+          if (!entry?.isIntersecting) return;
+          chat.classList.replace('is-waiting', 'is-playing');
+          io.disconnect();
+        },
+        { threshold: 0.4 },
+      );
+      io.observe(chat);
+    }
+
+    const scrollDown = () =>
+      log.scrollTo({ top: log.scrollHeight, behavior: reduce.matches ? 'auto' : 'smooth' });
+
+    const shell = (selector: string) =>
+      chat.querySelector<HTMLTemplateElement>(selector)?.content.firstElementChild?.cloneNode(
+        true,
+      ) as HTMLElement | undefined;
+
+    const add = (item: HTMLElement) => {
+      item.classList.add('is-new');
+      log.append(item);
+      scrollDown();
+    };
+
+    for (const button of chat.querySelectorAll<HTMLButtonElement>('[data-ask]')) {
+      button.addEventListener('click', () => {
+        const id = button.dataset['ask'];
+        if (!id) return;
+        // Each question is asked once. It fades but keeps its place, so the card never resizes.
+        button.disabled = true;
+
+        const question = shell('template[data-you]');
+        if (question) {
+          question.textContent = button.textContent?.trim() ?? '';
+          add(question);
+        }
+
+        // A short "typing" pause before the reply, skipped with reduced motion.
+        const typing = shell('template[data-typing]');
+        const reply = shell(`template[data-answer="${id}"]`);
+        if (!reply) return;
+        if (reduce.matches || !typing) {
+          add(reply);
+          return;
+        }
+        add(typing);
+        setTimeout(() => {
+          typing.remove();
+          add(reply);
+        }, 650);
+      });
+    }
+
+    // Copy buttons live inside replies that are added later, so listen on the whole card.
+    chat.addEventListener('click', async (event) => {
+      const button = (event.target as Element).closest<HTMLButtonElement>('[data-copy]');
+      if (!button) return;
+      const email = button.dataset['copy'] ?? '';
+      try {
+        await navigator.clipboard.writeText(email);
+        button.textContent = 'Copied';
+      } catch {
+        // Clipboard blocked (old browser or permissions): say so rather than failing quietly.
+        button.textContent = 'Couldn’t copy';
+      }
+      setTimeout(() => (button.textContent = 'Copy'), 2000);
+    });
+  }
+</script>
+
+<style>
+  .chat {
+    width: min(100%, 32rem);
+    margin-inline: auto;
+    border: 1px solid var(--color-line);
+    border-radius: calc(var(--radius-md) * 2);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-float);
+    text-align: start;
+    overflow: hidden;
+  }
+
+  .chat-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-6);
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .chat-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--color-bg);
+    image-rendering: pixelated;
+  }
+
+  .chat-name {
+    font-weight: 600;
+  }
+
+  .chat-meta {
+    color: var(--color-text-faint);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+  }
+
+  .online {
+    width: 10px;
+    height: 10px;
+    margin-inline-start: auto;
+    border-radius: 50%;
+    background: #22c55e;
+    box-shadow: 0 0 0 3px color-mix(in srgb, #22c55e 25%, transparent);
+  }
+
+  /* Fixed height: answers scroll inside the card instead of growing it. */
+  .log {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+    height: 17rem;
+    margin: 0;
+    padding: var(--space-6);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+
+  .msg {
+    max-width: 85%;
+    padding: 0.6rem 0.9rem;
+    border: 1px solid var(--color-line);
+    border-radius: 1rem 1rem 1rem 0.3rem;
+    background: var(--color-bg);
+  }
+
+  .from-you {
+    align-self: flex-end;
+    border-color: transparent;
+    border-radius: 1rem 1rem 0.3rem 1rem;
+    background: var(--color-text);
+    color: var(--color-bg);
+  }
+
+  .msg-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-block-start: var(--space-3);
+  }
+
+  .typing {
+    display: flex;
+    gap: 4px;
+    padding-block: 0.85rem;
+  }
+
+  .typing span {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--color-text-faint);
+    animation: dot 0.9s ease-in-out infinite;
+  }
+
+  .typing span:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+
+  .typing span:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+
+  @keyframes dot {
+    50% {
+      transform: translateY(-3px);
+      opacity: 0.5;
+    }
+  }
+
+  /* Intro pop-in, then each new message pops in from its own side. */
+  .chat.is-waiting .log > .msg {
+    opacity: 0;
+  }
+
+  .chat.is-playing .log > .msg {
+    animation: pop 0.35s var(--ease-out) both;
+    animation-delay: calc(var(--i, 0) * 380ms);
+  }
+
+  .log > .is-new {
+    animation: pop 0.3s var(--ease-out) both;
+  }
+
+  .from-me {
+    transform-origin: bottom left;
+  }
+
+  .from-you {
+    transform-origin: bottom right;
+  }
+
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.96);
+    }
+  }
+
+  .questions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    min-height: 2.6rem;
+    padding: var(--space-4) var(--space-6) var(--space-6);
+    border-top: 1px solid var(--color-line);
+  }
+
+  .question,
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.5rem 0.95rem;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--color-text);
+    font: inherit;
+    font-size: var(--text-sm);
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      transform 0.12s var(--ease-out),
+      border-color 0.12s var(--ease-out);
+  }
+
+  .question:disabled {
+    opacity: 0.35;
+    cursor: default;
+    pointer-events: none;
+  }
+
+  .question {
+    border-color: color-mix(in srgb, var(--color-text) 45%, transparent);
+  }
+
+  .btn-primary {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+    color: var(--color-bg);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .question:hover,
+    .btn:hover {
+      transform: translateY(-1px);
+      border-color: var(--color-text);
+    }
+
+    .btn-primary:hover {
+      border-color: var(--color-accent);
+    }
+  }
+
+  .fallback {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-block-start: var(--space-6);
+    color: var(--color-text-muted);
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .question,
+    .btn {
+      transition: none;
+    }
+
+    .typing span {
+      animation: none;
+    }
+  }
+</style>
