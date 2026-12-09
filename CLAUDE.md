@@ -1,7 +1,8 @@
 # Website-Portfolio
 
-Seamor Estrabon's personal portfolio, aimed at hiring managers. Being rebuilt on the `rebuild`
-branch; `main` still holds the old React site that is live today. Decisions: `docs/decisions.md`.
+Seamor Estrabon's personal portfolio, aimed at hiring managers. Live since 2026-12-10 at
+https://website-portfolio-nine-beige.vercel.app: Vercel deploys `main` to production and builds a
+private preview for every other pushed branch. Decisions: `docs/decisions.md`.
 
 ## Stack and commands
 - Astro 7 + TypeScript (strictest), static output, hosted on Vercel (no adapter).
