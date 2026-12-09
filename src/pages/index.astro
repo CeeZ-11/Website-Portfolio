@@ -6,6 +6,7 @@ import LocalTime from '../components/LocalTime.astro';
 import ThemeToggle from '../components/ThemeToggle.astro';
 import Dock from '../components/Dock.astro';
 import ScreensWall from '../components/ScreensWall.astro';
+import SpeedBadge from '../components/SpeedBadge.astro';
 import { site } from '../data/site';
 import { work } from '../data/work';
 import { earlier } from '../data/earlier';
@@ -43,6 +44,7 @@ const year = new Date().getFullYear();
         <span class="dot" aria-hidden="true"></span>
         {site.location.city}, {site.location.country} · working remotely
       </p>
+      <SpeedBadge />
     </header>
 
     <section aria-labelledby="work">

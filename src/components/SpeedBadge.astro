@@ -1,0 +1,282 @@
+---
+// Live speed badge: measures this page in the visitor's own browser, this visit only.
+// Shows measured numbers only (pmw-lcp-inp-optimizer: "never invent numbers"); a metric the
+// browser can't report shows "n/a". Values change text only inside fixed-size cells, so the
+// badge itself never shifts the layout.
+const cells = [
+  { key: 'lcp', label: 'LCP', hint: 'measuring…' },
+  { key: 'cls', label: 'CLS', hint: 'measuring…' },
+  { key: 'inp', label: 'INP', hint: 'tap anything' },
+  { key: 'weight', label: 'Weight', hint: 'measuring…' },
+] as const;
+---
+
+<aside class="badge" aria-labelledby="badge-title">
+  <div class="badge-head">
+    <h2 id="badge-title" class="label">This page, measured in your browser</h2>
+    <span class="label live"><span class="pulse" aria-hidden="true"></span>live</span>
+  </div>
+  <dl class="cells">
+    {
+      cells.map((c) => (
+        <div class="cell" data-metric={c.key}>
+          <dt class="label">{c.label}</dt>
+          <dd>
+            <span class="value" data-value>
+              {c.hint}
+            </span>
+            <span class="rating" data-rating />
+          </dd>
+        </div>
+      ))
+    }
+  </dl>
+  <details class="explain">
+    <summary class="label">What do these mean?</summary>
+    <ul>
+      <li>
+        <strong>LCP (Largest Contentful Paint):</strong> how long until the biggest thing on screen
+        appeared. Google calls 2.5 s or less good.
+      </li>
+      <li>
+        <strong>CLS (Cumulative Layout Shift):</strong> how much the page jumped around while
+        loading. 0.1 or less is good.
+      </li>
+      <li>
+        <strong>INP (Interaction to Next Paint):</strong> how quickly the page responded when you
+        clicked or tapped. 200 ms or less is good. It appears after your first interaction.
+      </li>
+      <li>
+        <strong>Weight:</strong> the compressed size of everything this page has downloaded so far,
+        growing as images load while you scroll.
+      </li>
+    </ul>
+    <p>
+      One visit on one device, so your numbers will differ from someone else's. Google's ratings use
+      real-user data over 28 days.
+    </p>
+  </details>
+</aside>
+
+<style>
+  .badge {
+    margin-block-start: var(--space-8);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    padding: var(--space-4);
+    max-width: 34rem;
+  }
+
+  .badge-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-4);
+    margin-block-end: var(--space-3);
+  }
+
+  .badge-head .label {
+    font-size: 0.6875rem;
+  }
+
+  .live {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--color-ok);
+  }
+
+  .pulse {
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: var(--radius-pill);
+    background: currentColor;
+  }
+
+  .cells {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--space-2);
+  }
+
+  .cell {
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-sm);
+    background: var(--color-bg);
+    min-width: 0;
+  }
+
+  .cell dt {
+    font-size: 0.6875rem;
+  }
+
+  .cell dd {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 1.75rem; /* fixed height: text changes never move the layout */
+  }
+
+  .value {
+    font-family: var(--font-mono);
+    font-size: var(--text-base);
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .value.pending {
+    font-size: var(--text-xs);
+    color: var(--color-text-faint);
+  }
+
+  .rating {
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: var(--radius-pill);
+  }
+
+  .rating[data-rating='good'] {
+    background: var(--color-ok);
+  }
+
+  .rating[data-rating='needs-improvement'] {
+    background: var(--color-warn);
+  }
+
+  .rating[data-rating='poor'] {
+    background: var(--color-poor);
+  }
+
+  .explain {
+    margin-block-start: var(--space-3);
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+
+  .explain summary {
+    cursor: pointer;
+    font-size: 0.6875rem;
+    width: fit-content;
+  }
+
+  .explain ul {
+    display: grid;
+    gap: var(--space-2);
+    padding-inline-start: var(--space-4);
+    margin-block: var(--space-3);
+  }
+
+  .explain strong {
+    color: var(--color-text);
+    font-weight: 500;
+  }
+
+  @media (max-width: 40rem) {
+    .cells {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+</style>
+
+<script>
+  import {
+    clsFromShifts,
+    formatBytes,
+    formatCls,
+    formatMs,
+    rate,
+    type Metric,
+    type ShiftEntry,
+  } from '../lib/vitals';
+
+  const badge = document.querySelector<HTMLElement>('.badge');
+  const supported = PerformanceObserver.supportedEntryTypes ?? [];
+
+  function show(key: string, text: string, metric?: Metric, value?: number) {
+    const cell = badge?.querySelector<HTMLElement>(`[data-metric="${key}"]`);
+    const valueEl = cell?.querySelector<HTMLElement>('[data-value]');
+    const ratingEl = cell?.querySelector<HTMLElement>('[data-rating]');
+    if (!valueEl || !ratingEl) return;
+    valueEl.textContent = text;
+    valueEl.classList.remove('pending');
+    if (metric && value !== undefined) {
+      const r = rate(metric, value);
+      ratingEl.dataset.rating = r;
+      ratingEl.title = r.replace('-', ' ');
+    }
+  }
+
+  function unsupported(key: string) {
+    show(key, 'n/a');
+    const valueEl = badge?.querySelector<HTMLElement>(`[data-metric="${key}"] [data-value]`);
+    if (valueEl) valueEl.title = "Your browser doesn't report this metric";
+  }
+
+  for (const el of badge?.querySelectorAll<HTMLElement>('[data-value]') ?? []) {
+    el.classList.add('pending');
+  }
+
+  // LCP: the latest candidate before the first interaction.
+  if (supported.includes('largest-contentful-paint')) {
+    new PerformanceObserver((list) => {
+      const last = list.getEntries().at(-1);
+      if (last) show('lcp', formatMs(last.startTime), 'lcp', last.startTime);
+    }).observe({ type: 'largest-contentful-paint', buffered: true });
+  } else unsupported('lcp');
+
+  // CLS: worst session window of unexpected shifts.
+  if (supported.includes('layout-shift')) {
+    const shifts: ShiftEntry[] = [];
+    const update = () => {
+      const cls = clsFromShifts(shifts);
+      show('cls', formatCls(cls), 'cls', cls);
+    };
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries() as unknown as ShiftEntry[]) {
+        shifts.push({ value: e.value, startTime: e.startTime, hadRecentInput: e.hadRecentInput });
+      }
+      update();
+    }).observe({ type: 'layout-shift', buffered: true });
+    // No shifts at all is a real (perfect) result, not "still measuring".
+    window.addEventListener('load', () => setTimeout(update, 0), { once: true });
+  } else unsupported('cls');
+
+  // INP: the slowest interaction so far (with few interactions this equals Google's INP).
+  if (supported.includes('event')) {
+    let worst = 0;
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries() as PerformanceEventTiming[]) {
+        if (!e.interactionId) continue;
+        if (e.duration > worst) {
+          worst = e.duration;
+          show('inp', formatMs(worst, 'ms'), 'inp', worst);
+        }
+      }
+    }).observe({ type: 'event', buffered: true, durationThreshold: 16 } as PerformanceObserverInit);
+  } else unsupported('inp');
+
+  // Weight: compressed bytes of the document and everything it has loaded so far.
+  const sizes = new Map<string, number>();
+  const addEntry = (e: PerformanceEntry) => {
+    const r = e as PerformanceResourceTiming;
+    sizes.set(r.name, r.encodedBodySize || r.transferSize || 0);
+  };
+  const updateWeight = () => {
+    let total = 0;
+    for (const v of sizes.values()) total += v;
+    if (total > 0) show('weight', formatBytes(total));
+  };
+  for (const e of performance.getEntriesByType('navigation')) addEntry(e);
+  for (const e of performance.getEntriesByType('resource')) addEntry(e);
+  updateWeight();
+  new PerformanceObserver((list) => {
+    for (const e of list.getEntries()) addEntry(e);
+    updateWeight();
+  }).observe({ type: 'resource' });
+</script>

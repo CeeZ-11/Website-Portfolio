@@ -23,3 +23,6 @@ branch; `main` still holds the old React site that is live today. Decisions: `do
 
 ## Gotchas
 - `.gitattributes` forces LF line endings; Windows CRLF used to break exact-match tests.
+- Judge speed numbers on the production build (`npm run build` then `npx astro preview --port 4322`), not the dev server.
+- The speed badge's INP reads ~500 ms when the Claude browser pane is hidden: the wait is for the next paint, not page code. Check INP with the pane visible.
+- The footer says "No trackers, no cookies". If analytics or cookies are ever added, change it.
