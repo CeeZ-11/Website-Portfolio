@@ -26,7 +26,7 @@ const year = new Date().getFullYear();
   <header class="topbar">
     <div class="container topbar-inner">
       <a class="mini-avatar" href="#" aria-label="Back to top" tabindex="-1">
-        <Avatar3D size={42} head />
+        <Avatar3D size={42} head follow />
       </a>
       <div class="topbar-tools">
         <SoundToggle />
@@ -231,7 +231,7 @@ const year = new Date().getFullYear();
 
 <script>
   // The small avatar in the top bar appears once the big one has scrolled out of view.
-  const big = document.querySelector('[data-avatar3d]');
+  const big = document.querySelector('.identity [data-voxel-avatar]');
   const mini = document.querySelector<HTMLElement>('.mini-avatar');
   if (big && mini) {
     new IntersectionObserver(([entry]) => {

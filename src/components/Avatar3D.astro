@@ -1,12 +1,12 @@
 ---
-// The voxel avatar (see src/lib/voxel-avatar.ts), drawn on a canvas. The big one in the hero
-// turns to look at the mouse while on screen; small copies (top bar, contact card) stay still.
+// The voxel avatar (see src/lib/voxel-avatar.ts), drawn on a canvas. Copies with `follow` turn to
+// look at the mouse while they are on screen (hero, top bar, contact card, 404).
 interface Props {
   /** Accessible name; leave empty when the avatar sits next to the name anyway. */
   alt?: string;
   /** Size in CSS pixels. */
   size?: number;
-  /** Follow the mouse (hero only). */
+  /** Turn toward the mouse while on screen (mouse users only, not with reduced motion). */
   follow?: boolean;
   /** Show just the head, for small round frames. */
   head?: boolean;
@@ -22,7 +22,6 @@ const { alt = '', size = 96, follow = false, head = false } = Astro.props;
   data-voxel-avatar
   data-follow={follow ? '' : undefined}
   data-zoom={head ? '1.6' : undefined}
-  data-avatar3d={follow ? '' : undefined}
   role={alt ? 'img' : undefined}
   aria-label={alt || undefined}
   aria-hidden={alt ? undefined : 'true'}></canvas>
