@@ -1,12 +1,12 @@
 ---
-// Floating bottom navigation. Highlights the section currently in view.
+// Floating bottom navigation. Highlights the section currently in view. Contact is set apart
+// as the one highlighted button, since getting in touch is what the page is for.
 import Icon, { type IconName } from './Icon.astro';
 
 const items: { id: string; label: string; icon: IconName }[] = [
   { id: 'work', label: 'Work', icon: 'work' },
   { id: 'about', label: 'About', icon: 'about' },
   { id: 'experience', label: 'Experience', icon: 'experience' },
-  { id: 'contact', label: 'Contact', icon: 'contact' },
 ];
 ---
 
@@ -24,6 +24,13 @@ const items: { id: string; label: string; icon: IconName }[] = [
         </li>
       ))
     }
+    <li class="divider" aria-hidden="true"></li>
+    <li>
+      <a class="primary" href="#contact" data-section="contact" aria-label="Say hello">
+        <Icon name="hello" />
+        <span class="tip" aria-hidden="true">Say hello</span>
+      </a>
+    </li>
   </ul>
 </nav>
 
@@ -73,6 +80,25 @@ const items: { id: string; label: string; icon: IconName }[] = [
   a[aria-current='true'] {
     color: var(--color-bg);
     background: var(--color-text);
+  }
+
+  .divider {
+    width: 1px;
+    margin: var(--space-2) var(--space-1);
+    background: var(--color-line);
+  }
+
+  /* The highlighted button: always accent-coloured, with a ring when its section is in view. */
+  .primary,
+  .primary:hover {
+    color: var(--color-bg);
+    background: var(--color-accent);
+  }
+
+  .primary[aria-current='true'] {
+    color: var(--color-bg);
+    background: var(--color-accent);
+    box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-accent);
   }
 
   .tip {

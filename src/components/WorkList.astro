@@ -1,18 +1,39 @@
 ---
 import type { WorkItem } from '../data/work';
+import Icon, { type IconName } from './Icon.astro';
+
+// An app-style icon tile for each tool. Colours are fixed (not theme tokens) so each tool keeps
+// its own identity in both themes, like an app icon.
+const icons: Record<string, { icon: IconName; from: string; to: string }> = {
+  'speed-engine': { icon: 'gauge', from: '#ff8a3d', to: '#c2410c' },
+  'analytics-health': { icon: 'pulse', from: '#34d399', to: '#047857' },
+  'visibility-scanner': { icon: 'radar', from: '#60a5fa', to: '#1d4ed8' },
+  'site-qa': { icon: 'checklist', from: '#a78bfa', to: '#6d28d9' },
+  'command-center': { icon: 'spark', from: '#fbbf24', to: '#b45309' },
+};
 
 interface Props {
   items: WorkItem[];
 }
 const { items } = Astro.props;
+for (const item of items) {
+  // Fail the build rather than showing a tool without its icon.
+  if (!icons[item.slug]) throw new Error(`WorkList: no icon for work item "${item.slug}"`);
+}
 ---
 
 <ol class="work">
   {
-    items.map((item, i) => (
+    items.map((item) => (
       <li>
         <a class="row" href={item.demoUrl}>
-          <span class="index label">{String(i + 1).padStart(2, '0')}</span>
+          <span
+            class="app-icon"
+            style={`--from: ${icons[item.slug]!.from}; --to: ${icons[item.slug]!.to}`}
+            aria-hidden="true"
+          >
+            <Icon name={icons[item.slug]!.icon} size={24} />
+          </span>
           <span class="body">
             <span class="title">{item.title}</span>
             <span class="summary">{item.summary}</span>
@@ -42,7 +63,7 @@ const { items } = Astro.props;
 
   .row {
     display: grid;
-    grid-template-columns: 3.25rem 1fr auto;
+    grid-template-columns: 3rem 1fr auto;
     align-items: center;
     gap: var(--space-4);
     padding-block: var(--space-8);
@@ -51,6 +72,32 @@ const { items } = Astro.props;
 
   .row:hover {
     color: inherit;
+  }
+
+  .app-icon {
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 0.85rem;
+    background: linear-gradient(145deg, var(--from), var(--to));
+    color: #fff;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.25),
+      0 6px 16px -6px var(--to);
+    transition: transform var(--duration-base) var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .row:hover .app-icon {
+      transform: translateY(-2px) rotate(-6deg);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .app-icon {
+      transition: none;
+    }
   }
 
   .body {
@@ -102,12 +149,14 @@ const { items } = Astro.props;
 
   @media (max-width: 40rem) {
     .row {
-      grid-template-columns: 2.25rem 1fr;
+      grid-template-columns: 2.5rem 1fr;
       align-items: start;
     }
 
-    .index {
-      padding-block-start: 0.6rem;
+    .app-icon {
+      width: 2.5rem;
+      height: 2.5rem;
+      border-radius: 0.7rem;
     }
 
     .meta {
