@@ -1,6 +1,8 @@
 ---
 import type { WorkItem } from '../data/work';
+import { Image } from 'astro:assets';
 import Icon, { type IconName } from './Icon.astro';
+import { screenshots } from '../data/screenshots';
 
 // An app-style icon tile for each tool. Colours are fixed (not theme tokens) so each tool keeps
 // its own identity in both themes, like an app icon.
@@ -19,6 +21,7 @@ const { items } = Astro.props;
 for (const item of items) {
   // Fail the build rather than showing a tool without its icon.
   if (!icons[item.slug]) throw new Error(`WorkList: no icon for work item "${item.slug}"`);
+  if (!screenshots[item.slug]) throw new Error(`WorkList: no screenshot for "${item.slug}"`);
 }
 ---
 
@@ -26,7 +29,22 @@ for (const item of items) {
   {
     items.map((item) => (
       <li>
-        <a class="row" href={item.demoUrl}>
+        <a class="row" href={item.demoUrl} data-sound-hover data-preview>
+          <template data-preview-content>
+            <Image
+              class="pv-shot"
+              src={screenshots[item.slug]!}
+              alt=""
+              widths={[320, 640]}
+              sizes="20rem"
+              loading="eager"
+            />
+            <span class="pv-body">
+              <span class="pv-title">{item.title}</span>
+              <span class="pv-meta">{item.tags.join(' · ')}</span>
+              <span class="pv-cta">Open the {item.status} →</span>
+            </span>
+          </template>
           <span
             class="app-icon"
             style={`--from: ${icons[item.slug]!.from}; --to: ${icons[item.slug]!.to}`}

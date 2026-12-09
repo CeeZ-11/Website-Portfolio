@@ -1,123 +1,109 @@
 ---
-// The pixel-art avatar, extruded into 3D with stacked CSS layers (no WebGL, no library), turning
-// its head toward the mouse while it's on screen. Layers come from scripts/make-avatar.cjs.
-import avatarUrl from '../assets/avatar.svg?url';
-import featuresUrl from '../assets/avatar-features.svg?url';
-
+// The voxel avatar (see src/lib/voxel-avatar.ts), drawn on a canvas. The big one in the hero
+// turns to look at the mouse while on screen; small copies (top bar, contact card) stay still.
 interface Props {
-  alt: string;
+  /** Accessible name; leave empty when the avatar sits next to the name anyway. */
+  alt?: string;
+  /** Size in CSS pixels. */
+  size?: number;
+  /** Follow the mouse (hero only). */
+  follow?: boolean;
+  /** Show just the head, for small round frames. */
+  head?: boolean;
 }
-const { alt } = Astro.props;
-
-// Copies of the avatar stacked behind the front one, 1.5px apart, darkened: they form its sides.
-const SLICES = 12;
+const { alt = '', size = 96, follow = false, head = false } = Astro.props;
 ---
 
-<div class="avatar3d" data-avatar3d>
-  <div class="head">
-    {
-      Array.from({ length: SLICES }, (_, i) => (
-        <img
-          class="slice"
-          src={avatarUrl}
-          alt=""
-          width="96"
-          height="96"
-          decoding="async"
-          style={`--z: ${-(i + 1) * 1.5}px`}
-        />
-      ))
-    }
-    <img class="face" src={avatarUrl} alt={alt} width="96" height="96" decoding="async" />
-    <img class="features" src={featuresUrl} alt="" width="96" height="96" decoding="async" />
-  </div>
-</div>
+<canvas
+  class="voxel-avatar"
+  width={size}
+  height={size}
+  style={`--size: ${size}px`}
+  data-voxel-avatar
+  data-follow={follow ? '' : undefined}
+  data-zoom={head ? '1.6' : undefined}
+  data-avatar3d={follow ? '' : undefined}
+  role={alt ? 'img' : undefined}
+  aria-label={alt || undefined}
+  aria-hidden={alt ? undefined : 'true'}></canvas>
 
 <style>
-  .avatar3d {
-    /* 32x32 art at exactly 3x, so every pixel stays a crisp 3x3 square when facing forward. */
-    width: 6rem;
-    height: 6rem;
+  .voxel-avatar {
+    display: block;
     flex: none;
-    perspective: 500px;
-  }
-
-  .head {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    transform-style: preserve-3d;
-    /* Resting pose: turned slightly, so the depth shows on touch screens too. */
-    transform: rotateX(var(--rx, 6deg)) rotateY(var(--ry, -16deg));
-    transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-
-  .head img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-  }
-
-  .slice {
-    transform: translateZ(var(--z));
-    filter: brightness(0.7);
-  }
-
-  /* Eyes, brows, nose and smile float just in front of the face for a little parallax. */
-  .features {
-    transform: translateZ(3px);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .head {
-      transition: none;
-    }
+    width: var(--size);
+    height: var(--size);
   }
 </style>
 
 <script>
-  const root = document.querySelector<HTMLElement>('[data-avatar3d]');
-  const head = root?.querySelector<HTMLElement>('.head');
+  import { buildAvatar, drawAvatar, surfaceFaces } from '../lib/voxel-avatar';
+
+  const faces = surfaceFaces(buildAvatar());
+  const REST_YAW = -0.32; // turned a little to the left, so the depth shows at rest
+  const REST_PITCH = 0.1;
   const mouse = matchMedia('(hover: hover) and (pointer: fine)');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 
-  // Mouse users only, and never with reduced motion: touch screens keep the resting pose.
-  if (root && head && mouse.matches && !reduce.matches) {
+  for (const canvas of document.querySelectorAll<HTMLCanvasElement>('[data-voxel-avatar]')) {
+    const ctx = canvas.getContext('2d');
+    if (!ctx) continue;
+    const size = canvas.width;
+    const dpr = Math.min(devicePixelRatio || 1, 3);
+    canvas.width = Math.round(size * dpr);
+    canvas.height = Math.round(size * dpr);
+
+    const zoom = Number(canvas.dataset['zoom'] ?? 1);
+    let yaw = REST_YAW;
+    let pitch = REST_PITCH;
+    const render = () => {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, size, size);
+      drawAvatar(ctx, faces, size, yaw, pitch, zoom);
+    };
+    render();
+
+    // Mouse users only, and never with reduced motion: touch screens keep the resting pose.
+    if (!('follow' in canvas.dataset) || !mouse.matches || reduce.matches) continue;
+
+    let targetYaw = REST_YAW;
+    let targetPitch = REST_PITCH;
     let visible = false;
     let frame = 0;
-    let x = 0;
-    let y = 0;
 
-    const rest = () => {
-      head.style.removeProperty('--rx');
-      head.style.removeProperty('--ry');
+    // Ease toward the target each frame and stop once it has arrived, so it costs nothing idle.
+    const step = () => {
+      yaw += (targetYaw - yaw) * 0.14;
+      pitch += (targetPitch - pitch) * 0.14;
+      render();
+      const done = Math.abs(targetYaw - yaw) < 0.002 && Math.abs(targetPitch - pitch) < 0.002;
+      frame = done ? 0 : requestAnimationFrame(step);
     };
-
-    // Turn toward the pointer; the angle eases off with distance so it never flips around.
-    const look = () => {
-      frame = 0;
-      const box = root.getBoundingClientRect();
-      const dx = x - (box.left + box.width / 2);
-      const dy = y - (box.top + box.height / 2);
-      const ry = (dx / (Math.abs(dx) + 300)) * 40;
-      const rx = (-dy / (Math.abs(dy) + 300)) * 30;
-      head.style.setProperty('--ry', `${ry.toFixed(1)}deg`);
-      head.style.setProperty('--rx', `${rx.toFixed(1)}deg`);
+    const go = () => {
+      if (!frame) frame = requestAnimationFrame(step);
+    };
+    const rest = () => {
+      targetYaw = REST_YAW;
+      targetPitch = REST_PITCH;
+      go();
     };
 
     new IntersectionObserver(([entry]) => {
       visible = entry?.isIntersecting ?? false;
       if (!visible) rest();
-    }).observe(root);
+    }).observe(canvas);
 
     addEventListener(
       'pointermove',
       (event) => {
         if (!visible || event.pointerType !== 'mouse') return;
-        x = event.clientX;
-        y = event.clientY;
-        if (!frame) frame = requestAnimationFrame(look);
+        const box = canvas.getBoundingClientRect();
+        const dx = event.clientX - (box.left + box.width / 2);
+        const dy = event.clientY - (box.top + box.height / 2);
+        // The angle eases off with distance, so the head never spins round.
+        targetYaw = (dx / (Math.abs(dx) + 300)) * 0.75;
+        targetPitch = (dy / (Math.abs(dy) + 300)) * 0.45;
+        go();
       },
       { passive: true },
     );

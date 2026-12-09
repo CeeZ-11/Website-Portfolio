@@ -4,6 +4,7 @@ import SectionHead from '../components/SectionHead.astro';
 import WorkList from '../components/WorkList.astro';
 import LocalTime from '../components/LocalTime.astro';
 import ThemeToggle from '../components/ThemeToggle.astro';
+import SoundToggle from '../components/SoundToggle.astro';
 import Dock from '../components/Dock.astro';
 import ScreensWall from '../components/ScreensWall.astro';
 import SpeedBadge from '../components/SpeedBadge.astro';
@@ -11,7 +12,7 @@ import Avatar3D from '../components/Avatar3D.astro';
 import HeroField from '../components/HeroField.astro';
 import OffTheClock from '../components/OffTheClock.astro';
 import ContactCard from '../components/ContactCard.astro';
-import avatarUrl from '../assets/avatar.svg?url';
+import HoverPreview from '../components/HoverPreview.astro';
 import { site } from '../data/site';
 import { work } from '../data/work';
 import { earlier } from '../data/earlier';
@@ -24,16 +25,19 @@ const year = new Date().getFullYear();
   <div class="topbar">
     <div class="container topbar-inner">
       <a class="mini-avatar" href="#" aria-label="Back to top" tabindex="-1">
-        <img src={avatarUrl} alt="" width="32" height="32" />
+        <Avatar3D size={42} head />
       </a>
-      <ThemeToggle />
+      <div class="topbar-tools">
+        <SoundToggle />
+        <ThemeToggle />
+      </div>
     </div>
   </div>
   <main class="container page">
     <header class="intro" aria-labelledby="name">
       <HeroField />
       <div class="identity enter" style="--i: 0">
-        <Avatar3D alt={`Pixel-art portrait of ${site.name}`} />
+        <Avatar3D alt={`Voxel portrait of ${site.name}`} size={104} follow />
         <div>
           <div class="name-row">
             <h1 id="name" class="name">{site.name}</h1>
@@ -103,9 +107,18 @@ const year = new Date().getFullYear();
       <dl class="skills">
         {
           skills.map((group) => (
-            <div class="skill-row">
+            <div class="skill-row" data-preview data-sound-hover>
+              <template data-preview-content>
+                <span class="pv-body">
+                  <span class="pv-title">{group.name}</span>
+                  <span class="pv-text">{group.blurb}</span>
+                </span>
+              </template>
               <dt class="label">{group.name}</dt>
-              <dd>{group.skills.join(' · ')}</dd>
+              <dd>
+                {group.skills.join(' · ')}
+                <span class="visually-hidden">. {group.blurb}</span>
+              </dd>
             </div>
           ))
         }
@@ -117,13 +130,33 @@ const year = new Date().getFullYear();
       <ol class="timeline">
         {
           experience.map((job) => (
-            <li class="timeline-row">
+            <li class="timeline-row" data-preview data-sound-hover>
+              <template data-preview-content>
+                <span class="pv-body">
+                  <span class="pv-title">
+                    {job.role} · {job.org}
+                  </span>
+                  <ul class="pv-list">
+                    {job.highlights.slice(0, 3).map((h) => (
+                      <li>{h}</li>
+                    ))}
+                  </ul>
+                  {job.highlights.length > 3 && (
+                    <span class="pv-meta">+{job.highlights.length - 3} more on my CV</span>
+                  )}
+                </span>
+              </template>
               <span class="dates label">
                 {job.start} – {job.end}
               </span>
               <div>
                 <h3 class="role">{job.role}</h3>
                 <p class="muted">{job.org}</p>
+                <ul class="visually-hidden">
+                  {job.highlights.map((h) => (
+                    <li>{h}</li>
+                  ))}
+                </ul>
               </div>
             </li>
           ))
@@ -134,11 +167,18 @@ const year = new Date().getFullYear();
       <ol class="timeline">
         {
           education.map((school) => (
-            <li class="timeline-row">
+            <li class="timeline-row" data-preview data-sound-hover>
+              <template data-preview-content>
+                <span class="pv-body">
+                  <span class="pv-title">{school.name}</span>
+                  <span class="pv-text">{school.more}</span>
+                </span>
+              </template>
               <span class="dates label">{school.dates}</span>
               <div>
                 <h4 class="role">{school.name}</h4>
                 <p class="muted">{school.detail}</p>
+                <p class="visually-hidden">{school.more}</p>
               </div>
             </li>
           ))
@@ -182,6 +222,7 @@ const year = new Date().getFullYear();
     </footer>
   </main>
   <Dock />
+  <HoverPreview />
 </Base>
 
 <script>
@@ -233,6 +274,11 @@ const year = new Date().getFullYear();
     padding-block: var(--space-4) var(--space-6);
   }
 
+  .topbar-tools {
+    display: flex;
+    gap: var(--space-2);
+  }
+
   .topbar-inner > :global(*) {
     pointer-events: auto;
   }
@@ -245,18 +291,13 @@ const year = new Date().getFullYear();
     border: 1px solid var(--color-line);
     border-radius: var(--radius-pill);
     background: var(--color-surface);
+    overflow: hidden;
     opacity: 0;
     scale: 0.6;
     pointer-events: none;
     transition:
       opacity var(--duration-base) var(--ease-out),
       scale var(--duration-base) var(--ease-out);
-  }
-
-  /* Exactly 32px: one screen pixel per art pixel, so it stays crisp. */
-  .mini-avatar img {
-    width: 32px;
-    height: 32px;
   }
 
   .topbar-inner > .mini-avatar.is-shown {
@@ -466,6 +507,18 @@ const year = new Date().getFullYear();
     gap: var(--space-4);
     padding-block: var(--space-4);
     border-bottom: 1px solid var(--color-line);
+  }
+
+  /* Rows with a hover preview light up slightly under the mouse. */
+  @media (hover: hover) and (pointer: fine) {
+    [data-preview] {
+      transition: background-color var(--duration-fast) var(--ease-out);
+    }
+
+    .skill-row:hover,
+    .timeline-row:hover {
+      background: color-mix(in srgb, var(--color-text) 4%, transparent);
+    }
   }
 
   .skill-row dt {

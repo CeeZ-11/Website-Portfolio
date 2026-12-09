@@ -1,5 +1,12 @@
 # Decisions
 
+## 2026-12-09: Interface sounds
+
+- Chose: short click and hover sounds made with Web Audio (no audio files), on by default, with a speaker toggle in the top bar that is saved in localStorage.
+- Instead of: no sounds (the earlier launch rule).
+- Why: the owner wants the playful feel of the reference site; synthesized tones cost nothing to load and cannot play before the visitor's first click.
+- Revisit if: visitors or recruiters find it annoying, or it hurts INP.
+
 ## 2026-12-09: Portfolio rebuild
 
 Agreed in a plan review before any building started.
@@ -28,4 +35,4 @@ Inspired by lashacommits.com (spacing, type, structure), not a copy: its avatar,
 - Fonts: Figtree (text) + JetBrains Mono (labels), self-hosted.
 - Elements: numbered work list with mono tags, floating bottom dock nav, screens wall of demo screenshots, Bacolod local time beside contact.
 - Signature: a live speed badge showing the page's own load metrics in the visitor's browser, and an illustrated SVG avatar made from the profile photo.
-- No sounds or games at launch.
+- No games at launch. Sounds: changed 2026-12-09, see below.

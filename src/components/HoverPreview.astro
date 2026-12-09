@@ -1,0 +1,174 @@
+---
+// One floating card that follows the mouse and shows a preview of whatever row is under it.
+// Any element with data-preview and a child <template data-preview-content> takes part: the
+// template's content is copied into the card on hover. Templates cost nothing until then
+// (their images aren't even downloaded).
+// Mouse only: touch screens already show the row's main text. Links with a preview also show it
+// on keyboard focus, placed beside the row. The card itself is hidden from screen readers; rows
+// carry the same text in a visually hidden element.
+---
+
+<div class="hover-preview" aria-hidden="true" data-hover-preview></div>
+
+<style>
+  .hover-preview {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 30;
+    width: 20rem;
+    max-width: calc(100vw - 2rem);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-float);
+    overflow: hidden;
+    pointer-events: none;
+    opacity: 0;
+    scale: 0.94;
+    transition:
+      opacity 0.16s var(--ease-out),
+      scale 0.16s var(--ease-out);
+    will-change: transform;
+  }
+
+  .hover-preview.is-shown {
+    opacity: 1;
+    scale: 1;
+  }
+
+  /* Content copied in from templates: these styles must be global to reach it. */
+  .hover-preview :global(.pv-shot) {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 800 / 527;
+    object-fit: cover;
+    border-bottom: 1px solid var(--color-line);
+    background: var(--color-bg);
+  }
+
+  .hover-preview :global(.pv-body) {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-4);
+    font-size: var(--text-sm);
+    line-height: 1.5;
+  }
+
+  .hover-preview :global(.pv-title) {
+    font-weight: 600;
+  }
+
+  .hover-preview :global(.pv-text) {
+    color: var(--color-text-muted);
+  }
+
+  .hover-preview :global(.pv-list) {
+    display: grid;
+    gap: var(--space-1);
+    padding-inline-start: 1rem;
+    color: var(--color-text-muted);
+  }
+
+  .hover-preview :global(.pv-meta) {
+    color: var(--color-text-faint);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+  }
+
+  .hover-preview :global(.pv-cta) {
+    color: var(--color-accent);
+    font-weight: 500;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hover-preview {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  const card = document.querySelector<HTMLElement>('[data-hover-preview]');
+  const mouse = matchMedia('(hover: hover) and (pointer: fine)');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  if (card) {
+    const OFFSET = 22; // px from the cursor
+    let current: HTMLElement | null = null;
+    let targetX = 0;
+    let targetY = 0;
+    let x = 0;
+    let y = 0;
+    let frame = 0;
+
+    // Keep the card on screen: flip to the other side of the cursor near the right or bottom edge.
+    const place = (px: number, py: number) => {
+      const w = card.offsetWidth;
+      const h = card.offsetHeight;
+      targetX = px + OFFSET + w > innerWidth - 8 ? px - OFFSET - w : px + OFFSET;
+      targetY = Math.min(Math.max(8, py - h / 3), innerHeight - h - 8);
+    };
+
+    // Glide toward the target (a little lag feels physical); jump straight there with reduced motion.
+    const step = () => {
+      const k = reduce.matches ? 1 : 0.22;
+      x += (targetX - x) * k;
+      y += (targetY - y) * k;
+      card.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+      const settled = Math.abs(targetX - x) < 0.3 && Math.abs(targetY - y) < 0.3;
+      frame = settled ? 0 : requestAnimationFrame(step);
+    };
+    const go = () => {
+      if (!frame) frame = requestAnimationFrame(step);
+    };
+
+    const show = (el: HTMLElement, px: number, py: number, jump: boolean) => {
+      if (el !== current) {
+        const template = el.querySelector<HTMLTemplateElement>(':scope > template[data-preview-content]');
+        if (!template) return;
+        card.replaceChildren(template.content.cloneNode(true));
+        current = el;
+      }
+      place(px, py);
+      if (jump || !card.classList.contains('is-shown')) {
+        x = targetX;
+        y = targetY;
+      }
+      card.classList.add('is-shown');
+      go();
+    };
+
+    const hide = () => {
+      current = null;
+      card.classList.remove('is-shown');
+    };
+
+    addEventListener(
+      'pointermove',
+      (event) => {
+        if (event.pointerType !== 'mouse' || !mouse.matches) return;
+        const target = event.target instanceof Element ? event.target : null;
+        const el = target?.closest<HTMLElement>('[data-preview]');
+        if (el) show(el, event.clientX, event.clientY, false);
+        else if (current) hide();
+      },
+      { passive: true },
+    );
+    document.documentElement.addEventListener('mouseleave', hide);
+    // The row under a still cursor changes while scrolling; hide rather than show a stale card.
+    addEventListener('scroll', () => current && hide(), { passive: true });
+
+    // Keyboard: links with a preview show it beside the row while focused.
+    addEventListener('focusin', (event) => {
+      const target = event.target instanceof HTMLElement ? event.target : null;
+      if (!target?.matches(':focus-visible')) return;
+      const el = target.closest<HTMLElement>('[data-preview]');
+      if (!el) return;
+      const box = el.getBoundingClientRect();
+      show(el, Math.min(box.right - 40, innerWidth / 2 + 200), box.top + box.height / 2, true);
+    });
+    addEventListener('focusout', () => current && hide());
+  }
+</script>

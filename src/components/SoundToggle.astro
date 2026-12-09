@@ -1,0 +1,137 @@
+---
+// Speaker button in the top bar, plus the page-wide sound wiring:
+// - any click on a link or button plays "tap" (or the name in its data-sound, "none" for silence);
+// - hovering an element with data-sound-hover plays a quiet "tick" (mouse only);
+// - other components can play one with: dispatchEvent(new CustomEvent('play-sound', { detail }))
+import Icon from './Icon.astro';
+---
+
+<button class="sound-toggle" type="button" aria-pressed="true" aria-label="Turn click sounds off" data-sound="none">
+  <Icon name="sound" size={18} class="icon-on" />
+  <Icon name="mute" size={18} class="icon-off" />
+</button>
+
+<style>
+  .sound-toggle {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    color: var(--color-text-muted);
+    cursor: pointer;
+    transition:
+      color var(--duration-fast) var(--ease-out),
+      border-color var(--duration-fast) var(--ease-out);
+  }
+
+  .sound-toggle:hover {
+    color: var(--color-text);
+    border-color: var(--color-text-faint);
+  }
+
+  .sound-toggle :global(svg) {
+    grid-area: 1 / 1;
+  }
+
+  .sound-toggle[aria-pressed='true'] :global(.icon-off),
+  .sound-toggle[aria-pressed='false'] :global(.icon-on) {
+    display: none;
+  }
+</style>
+
+<script>
+  import {
+    HOVER_GAP_MS,
+    SOUND_KEY,
+    isSoundName,
+    play,
+    soundEnabled,
+    unlock,
+    type SoundName,
+  } from '../lib/sound';
+
+  const read = () => {
+    try {
+      return localStorage.getItem(SOUND_KEY);
+    } catch {
+      return null;
+    }
+  };
+
+  let on = soundEnabled(read());
+  const buttons = [...document.querySelectorAll<HTMLButtonElement>('.sound-toggle')];
+
+  const show = () => {
+    for (const b of buttons) {
+      b.setAttribute('aria-pressed', String(on));
+      b.setAttribute('aria-label', on ? 'Turn click sounds off' : 'Turn click sounds on');
+    }
+  };
+  show();
+
+  const sound = (name: SoundName) => {
+    if (on) play(name);
+  };
+
+  for (const b of buttons) {
+    b.addEventListener('click', () => {
+      on = !on;
+      try {
+        localStorage.setItem(SOUND_KEY, on ? 'on' : 'off');
+      } catch {
+        /* storage blocked: the choice lasts for this page view only */
+      }
+      show();
+      unlock(); // the engine may still be asleep if sound was off when the page loaded
+      play(on ? 'on' : 'off'); // always confirm the change, even when turning off
+    });
+  }
+
+  // Browsers only allow audio after a gesture: wake the engine on the first one.
+  const wake = () => {
+    if (on) unlock();
+  };
+  addEventListener('pointerdown', wake, { capture: true, passive: true });
+  addEventListener('keydown', wake, { capture: true, passive: true });
+
+  addEventListener(
+    'click',
+    (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      const el = target?.closest<HTMLElement>('[data-sound], a, button, [role="button"]');
+      if (!el || (el instanceof HTMLButtonElement && el.disabled)) return;
+      const name = el.dataset['sound'] ?? 'tap';
+      if (isSoundName(name)) sound(name);
+    },
+    { capture: true },
+  );
+
+  let lastHover = 0;
+  let lastHoverEl: Element | null = null;
+  addEventListener(
+    'pointerover',
+    (event) => {
+      if (event.pointerType !== 'mouse') return;
+      const target = event.target instanceof Element ? event.target : null;
+      const el = target?.closest('[data-sound-hover]') ?? null;
+      if (!el || el === lastHoverEl) {
+        lastHoverEl = el;
+        return;
+      }
+      lastHoverEl = el;
+      const now = performance.now();
+      if (now - lastHover < HOVER_GAP_MS) return;
+      lastHover = now;
+      sound('tick');
+    },
+    { passive: true },
+  );
+
+  addEventListener('play-sound', (event) => {
+    const name = (event as CustomEvent<string>).detail;
+    if (isSoundName(name)) sound(name);
+  });
+</script>

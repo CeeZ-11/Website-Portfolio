@@ -15,7 +15,7 @@ const items: { id: string; label: string; icon: IconName }[] = [
     {
       items.map((item) => (
         <li>
-          <a href={`#${item.id}`} data-section={item.id} aria-label={item.label}>
+          <a href={`#${item.id}`} data-section={item.id} aria-label={item.label} data-sound-hover>
             <Icon name={item.icon} />
             <span class="tip" aria-hidden="true">
               {item.label}
@@ -26,7 +26,7 @@ const items: { id: string; label: string; icon: IconName }[] = [
     }
     <li class="divider" aria-hidden="true"></li>
     <li>
-      <a class="primary" href="#contact" data-section="contact" aria-label="Say hello">
+      <a class="primary" href="#contact" data-section="contact" aria-label="Say hello" data-sound-hover>
         <Icon name="hello" />
         <span class="tip" aria-hidden="true">Say hello</span>
       </a>

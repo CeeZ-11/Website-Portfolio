@@ -6,7 +6,7 @@
 // still work. The chat area has a fixed height, so new messages never push the page around.
 import { site } from '../data/site';
 import LocalTime from './LocalTime.astro';
-import avatarUrl from '../assets/avatar.svg?url';
+import Avatar3D from './Avatar3D.astro';
 
 const firstName = site.name.split(' ')[0];
 const intro = [`Hi, I'm ${firstName}.`, 'Ask me anything below.'];
@@ -56,7 +56,7 @@ const answers: Answer[] = [
 
 <div class="chat" data-chat>
   <div class="chat-head">
-    <img class="chat-avatar" src={avatarUrl} alt="" width="40" height="40" />
+    <span class="chat-avatar"><Avatar3D size={40} head /></span>
     <div>
       <p class="chat-name">{site.name}</p>
       <p class="chat-meta"><LocalTime /></p>
@@ -184,6 +184,7 @@ const answers: Answer[] = [
         setTimeout(() => {
           typing.remove();
           add(reply);
+          dispatchEvent(new CustomEvent('play-sound', { detail: 'pop' }));
         }, 650);
       });
     }
@@ -226,11 +227,13 @@ const answers: Answer[] = [
   }
 
   .chat-avatar {
+    display: grid;
+    place-items: center;
     width: 40px;
     height: 40px;
     border-radius: 50%;
     background: var(--color-bg);
-    image-rendering: pixelated;
+    overflow: hidden;
   }
 
   .chat-name {

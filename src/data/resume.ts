@@ -90,6 +90,8 @@ export interface School {
   name: string;
   dates: string;
   detail: string;
+  /** Extra context shown in the hover preview. */
+  more: string;
 }
 
 export const education: School[] = [
@@ -97,17 +99,21 @@ export const education: School[] = [
     name: 'The Odin Project',
     dates: 'Nov 2023 – Present',
     detail: 'Full-stack web development. Front-end path complete; now on the back-end path.',
+    more: 'A free, project-based course I follow in my own time. The small apps under Earlier work were built along the way.',
   },
   {
     name: 'University of St. La Salle',
     dates: 'Jun 2013 – Mar 2017',
     detail: 'BS Information Technology, major in Web and Mobile Development.',
+    more: 'I came back after graduating to teach IT there for four years, from 2017 to 2021.',
   },
 ];
 
 export interface SkillGroup {
   name: string;
   skills: string[];
+  /** One or two sentences on how I use them, shown in the hover preview. */
+  blurb: string;
 }
 
 export const skills: SkillGroup[] = [
@@ -121,21 +127,30 @@ export const skills: SkillGroup[] = [
       'AI search readiness',
       'Search Console',
     ],
+    blurb:
+      'Finding why a page is slow and fixing what matters first, plus the technical SEO and structured data that help Google and AI search understand a site.',
   },
   {
     name: 'Automation & AI',
     skills: ['n8n', 'GitHub Actions', 'Slack apps', 'Claude Code', 'Cursor', 'Gemini & OpenAI APIs'],
+    blurb:
+      'Turning repeated checks into scheduled jobs and Slack alerts, so the team hears about problems before clients do.',
   },
   {
     name: 'Front-end',
     skills: ['TypeScript', 'JavaScript', 'React', 'Astro', 'HTML & CSS', 'Liquid', 'Tailwind', 'three.js'],
+    blurb:
+      'Building and maintaining client websites and the dashboards for my own tools, including this site.',
   },
   {
     name: 'Back-end & hosting',
     skills: ['Node.js', 'Electron', 'SQLite', 'Cloudflare Workers & D1', 'Vercel'],
+    blurb: 'Small, cheap back ends: desktop apps, serverless APIs and static hosting that stay fast and simple.',
   },
   {
     name: 'Testing & analytics',
     skills: ['Playwright', 'axe-core', 'Vitest', 'GA4', 'Tag Manager', 'Microsoft Clarity'],
+    blurb:
+      'Automated browser checks for broken links, accessibility and layout, and making sure analytics tracking keeps working.',
   },
 ];
