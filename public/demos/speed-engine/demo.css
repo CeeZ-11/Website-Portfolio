@@ -1,0 +1,102 @@
+/* Portfolio demo restyle, loaded after dashboard.css: warm dark palette,
+   orange accent, rounder surfaces, system fonts. */
+:root {
+  --bg: #0f0f10;
+  --bg-2: #141415;
+  --panel: #18181a;
+  --panel-2: #1f1f22;
+  --line: #2a2a2e;
+  --line-2: #37373c;
+  --text: #f3efe8;
+  --text-2: #bdb6ab;
+  --text-3: #9c958b;
+  --accent: #ff8a3d;
+  --accent-2: #ffab70;
+  --teal: #b4632e;
+  --teal-2: #d9783a;
+  --teal-3: #6e3c1c;
+  --info-bg: rgba(255, 138, 61, 0.14);
+  --radius: 14px;
+}
+
+body {
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  background:
+    radial-gradient(1200px 500px at 85% -10%, rgba(255, 138, 61, 0.07), transparent 60%), var(--bg);
+}
+
+/* Rounder, softer surfaces. */
+.rcard,
+.ws-card,
+.site-card,
+.run-card,
+.ru-card,
+.as-card,
+.tabs-card,
+.ov-tile,
+.cwv-tile,
+.chart-box,
+.vl-box,
+.tour-card {
+  border-radius: 16px !important;
+}
+.btn,
+button.btn,
+.rail-btn,
+.toptabs button {
+  border-radius: 999px !important;
+}
+.toptabs button.is-active {
+  color: var(--accent) !important;
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+.brand-mark {
+  background: var(--accent) !important;
+  color: #1a0e05 !important;
+  border-radius: 8px !important;
+  letter-spacing: 0.04em;
+}
+
+/* "Demo · sample data", on every view. */
+.demo-badge {
+  position: fixed;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  z-index: 60;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(24, 24, 26, 0.94);
+  border: 1px solid rgba(255, 138, 61, 0.55);
+  color: #ffc49a;
+  font:
+    600 12px/1.3 system-ui,
+    sans-serif;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+}
+
+/* Controls that would run or change something: visible, but clearly off. */
+[data-demo-off] {
+  opacity: 0.45 !important;
+  cursor: not-allowed !important;
+  filter: grayscale(0.6);
+}
+
+.toast {
+  z-index: 70;
+  border-radius: 12px !important;
+  border: 1px solid rgba(255, 138, 61, 0.5) !important;
+}
+
+/* The internal playbook panel has no data in the demo. */
+.rcard.guide {
+  display: none !important;
+}

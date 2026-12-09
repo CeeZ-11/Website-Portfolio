@@ -2,154 +2,192 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%23ff8a3d'/%3E%3C/svg%3E" />
+    <title>Loadlens · demo</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Speed Engine Demo</title>
-    <meta name="description" content="Real output from the Speed Engine, a website performance auditing tool by Seamor Estrabon, run on a deliberately slow demo site." />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" />
-    <link rel="stylesheet" href="../demo.css" />
+    <link rel="stylesheet" href="dashboard.css" />
+    <link rel="stylesheet" href="demo.css" />
   </head>
   <body>
-    <div class="wrap">
-      <header>
-        <a class="back" href="/#/portfolio">← Back to portfolio</a>
-        <h1>Speed Engine: demo report</h1>
-        <p class="meta">A website performance auditing tool I built at work. Below is its real output.</p>
+    <div class="shell">
+      
+      <nav class="rail" aria-label="Sections">
+        <button
+          class="rail-btn is-active"
+          data-nav="dashboard"
+          title="Dashboard"
+          aria-label="Dashboard"
+        >
+          <svg viewBox="0 0 24 24">
+            <path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />
+          </svg>
+        </button>
+        <button class="rail-btn" data-nav="new-audit" title="New scan" aria-label="New scan">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 8v8M8 12h8" />
+          </svg>
+        </button>
+        <button class="rail-btn" data-nav="site-lists" title="Site lists" aria-label="Site lists">
+          <svg viewBox="0 0 24 24">
+            <path d="M9 6h11M9 12h11M9 18h11" />
+            <circle cx="4.5" cy="6" r="1" />
+            <circle cx="4.5" cy="12" r="1" />
+            <circle cx="4.5" cy="18" r="1" />
+          </svg>
+        </button>
+        <button class="rail-btn" data-nav="remediation" title="Repair plans" aria-label="Repair plans">
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M14.7 6.3a4 4 0 0 0 5 5L21 13l-8 8-3-3 8-8-1.3-1.3a4 4 0 0 0-5-5L9.3 6 12 8.7 8.7 12 6 9.3 3.7 11.7"
+            />
+          </svg>
+        </button>
+        <button
+          class="rail-btn"
+          data-nav="history"
+          title="Audit history"
+          aria-label="Audit history"
+        >
+          <svg viewBox="0 0 24 24">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+            <path d="M3 3v5h5M12 7v5l3 2" />
+          </svg>
+        </button>
+        <button
+          class="rail-btn"
+          data-nav="compare"
+          title="Compare sites"
+          aria-label="Compare sites"
+        >
+          <svg viewBox="0 0 24 24">
+            <rect x="3" y="10" width="4" height="10" rx="1" />
+            <rect x="10" y="4" width="4" height="16" rx="1" />
+            <rect x="17" y="13" width="4" height="7" rx="1" />
+          </svg>
+        </button>
+        <span class="rail-live" id="rail-live"><i></i>Live</span>
+        <div class="rail-spacer"></div>
+        <button class="rail-btn" id="rail-search" title="Find a page" aria-label="Find a page">
+          <svg viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="6" />
+            <path d="M20 20l-4.5-4.5" />
+          </svg>
+        </button>
+        <button class="rail-btn" data-nav="settings" title="Settings" aria-label="Settings">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="3" />
+            <path
+              d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"
+            />
+          </svg>
+        </button>
+      </nav>
+
+      
+      <header class="topbar">
+        <div class="brand"><span class="brand-mark">LL</span>Loadlens</div>
+        <nav class="toptabs" id="toptabs">
+          <button data-nav="overview">Overview</button>
+          <button data-nav="performance" class="is-active">Performance</button>
+          <button data-nav="accessibility">Accessibility</button>
+          <button data-nav="best-practices">Best Practices</button>
+          <button data-nav="seo">SEO</button>
+        </nav>
+        <div class="topbar-right">
+          <button
+            id="summary-btn"
+            class="btn btn-ghost btn-sm"
+            type="button"
+            data-audit-summary
+            hidden
+          >
+            Summary
+          </button>
+          <form id="rerun-form" class="url-form">
+            <input
+              id="url-input"
+              class="url-input"
+              type="text"
+              autocomplete="off"
+              placeholder="https://example.com"
+              aria-label="Website URL"
+            />
+          </form>
+          <button id="rerun-btn" class="btn-primary" type="submit" form="rerun-form">
+            Re-Run Audit
+          </button>
+        </div>
       </header>
 
-      <div class="note">
-        <strong>How this demo works:</strong> the tool itself runs on a computer (it drives a real
-        Chrome browser), so this page shows its output. I built a
-        <a href="https://ceez-11.github.io/slow-demo-site/" target="_blank" rel="noopener">deliberately slow website</a>
-        for a fictional company, planted 10 problems in it
-        (<a href="https://github.com/CeeZ-11/slow-demo-site#answer-key-the-planted-issues" target="_blank" rel="noopener">answer key</a>),
-        then audited it. No client data is used.
+      
+      <div class="scopebar" id="scopebar">
+        <button class="scope-site" data-nav="overview" title="Site overview">
+          <span id="scope-site">—</span>
+        </button>
+        <span class="scope-sep" aria-hidden="true">›</span>
+        <label class="scope-page" title="Page">
+          <span class="scope-k">Page</span>
+          <select id="page-select" aria-label="Page"></select>
+        </label>
+        <input
+          id="page-search"
+          class="scope-search"
+          type="search"
+          list="page-options"
+          placeholder="Find a page…"
+          aria-label="Find a page"
+          autocomplete="off"
+        />
+        <datalist id="page-options"></datalist>
+        <span class="scope-sep" aria-hidden="true">›</span>
+        <div class="device-toggle" id="device-toggle" role="group" aria-label="Device">
+          <button data-device="mobile">Mobile</button>
+          <button data-device="desktop">Desktop</button>
+        </div>
+        <label class="date-pick" title="Choose an audit of this site">
+          <svg viewBox="0 0 24 24">
+            <rect x="3" y="5" width="18" height="16" rx="2" />
+            <path d="M3 10h18M8 3v4M16 3v4" />
+          </svg>
+          <select id="audit-select" aria-label="Audit"></select>
+        </label>
       </div>
 
-      <section class="video-tour" aria-labelledby="tour-heading">
-        <h2 id="tour-heading">Video tour <span class="meta">1:31, with narration and captions</span></h2>
-        <video controls preload="none" playsinline poster="tour-poster.jpg" width="1440" height="900">
-          <source src="tour.mp4" type="video/mp4" />
-          <track kind="captions" src="tour.vtt" srclang="en" label="English" />
-          Your browser can't play this video. <a href="tour.mp4">Download the tour</a>.
-        </video>
-      </section>
-
-      <div class="bar">
-        <div class="meta" id="site-meta"></div>
-        <div class="toggle" role="group" aria-label="Device">
-          <button type="button" data-device="mobile" aria-pressed="true">Mobile</button>
-          <button type="button" data-device="desktop" aria-pressed="false">Desktop</button>
+      
+      <aside class="sidebar">
+        <div class="site-card">
+          <div class="site-thumb" id="site-thumb" aria-hidden="true"></div>
+          <div class="site-meta">
+            <div class="site-domain" id="site-domain">—</div>
+            <div class="site-date" id="site-path"></div>
+            <div class="site-date" id="site-date"></div>
+          </div>
         </div>
-      </div>
-
-      <section class="summary">
-        <div class="card score">
-          <div class="ring" id="ring"><span id="score">–</span></div>
-          <small>Performance score</small>
+        <div class="side-empty">
+          Run an audit to see its Core Web Vitals, scores and diagnostics here.
         </div>
-        <div class="card">
-          <div class="vitals" id="vitals"></div>
-        </div>
-      </section>
+        <div class="side-heading">Core Web Vitals</div>
+        <div id="side-cwv"></div>
+        <div class="side-heading side-heading--rule">Other metrics</div>
+        <div id="side-other"></div>
+        <div class="side-heading side-heading--rule">This page</div>
+        <div id="side-page"></div>
+      </aside>
 
-      <h2>Fix this first</h2>
-      <div class="top3" id="top3"></div>
+      
+      <main class="main" id="main">
+        <div class="empty" id="empty-state">Loading audit…</div>
+      </main>
 
-      <h2>All findings <span class="meta" id="count"></span></h2>
-      <p class="meta">Each finding names the root cause, the evidence it was based on (measured or calculated), and a fix with code.</p>
-      <div id="findings"></div>
-
-      <footer>
-        Built with TypeScript, Playwright, Lighthouse and the Chrome DevTools Protocol.
-        Source code is private (company project). · <a href="/#/portfolio">Seamor Estrabon</a>
-      </footer>
+      
+      <aside class="right" id="right"></aside>
     </div>
 
-    <script>
-      const VITALS = [
-        ['lcp', 'Largest Contentful Paint', 'ms'],
-        ['cls', 'Cumulative Layout Shift', ''],
-        ['fcp', 'First Contentful Paint', 'ms'],
-        ['tbt', 'Total Blocking Time', 'ms'],
-        ['ttfb', 'Server response (TTFB)', 'ms'],
-        ['speedIndex', 'Speed Index', 'ms'],
-      ];
-      const RATING = { good: 'Good', 'needs-improvement': 'Needs work', poor: 'Poor' };
-
-      const esc = (s) =>
-        String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-      // Backticks in the engine's text mark code, e.g. `alt`.
-      const text = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
-      const fmt = (v, unit) => {
-        if (v == null) return '–';
-        if (unit === 'ms') return v >= 1000 ? (v / 1000).toFixed(1) + ' s' : Math.round(v) + ' ms';
-        return v.toFixed(2);
-      };
-
-      function renderDevice(data, device) {
-        const d = data.devices.find((x) => x.device === device);
-        const color = d.score >= 90 ? 'var(--good)' : d.score >= 50 ? 'var(--warn)' : 'var(--poor)';
-        document.getElementById('score').textContent = d.score;
-        document.getElementById('score').style.color = color;
-        document.getElementById('ring').style.background = `conic-gradient(${color} ${d.score * 3.6}deg, var(--line) 0)`;
-        document.getElementById('vitals').innerHTML = VITALS.map(([key, name, unit]) => {
-          const v = d.vitals[key];
-          if (!v) return '';
-          const value = unit === 'ms' ? v.valueMs : v.value;
-          const rating = v.rating && v.rating !== 'unknown' ? v.rating : '';
-          return `<div class="vital ${rating}">
-            <div class="name">${esc(name)}</div>
-            <div class="value">${fmt(value, unit)}</div>
-            <div class="rating ${rating}">${esc(RATING[rating] ?? '')}</div>
-          </div>`;
-        }).join('');
-        document.querySelectorAll('.toggle button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.device === device)));
-      }
-
-      function renderFindings(data) {
-        // "Fix this first": the top performance fixes, one per metric.
-        const perf = ['LCP', 'CLS', 'FCP', 'TBT', 'INP'];
-        const picked = [];
-        for (const f of data.findings) {
-          if (perf.includes(f.metric) && !picked.some((p) => p.metric === f.metric)) picked.push(f);
-          if (picked.length === 3) break;
-        }
-        document.getElementById('top3').innerHTML = picked.map((f) => `<div class="card">
-            <span class="tag ${esc(f.priority)}">${esc(f.metric)}</span>
-            <p>${text(f.recommendation)}</p>
-          </div>`).join('');
-
-        document.getElementById('count').textContent = `(${data.findings.length})`;
-        document.getElementById('findings').innerHTML = data.findings.map((f) => `<details class="finding">
-            <summary>
-              <span class="tag ${esc(f.priority)}">${esc(f.priority)}</span><span class="tag">${esc(f.metric)}</span>
-              ${text(f.recommendation)}
-            </summary>
-            <div class="body">
-              <h4>Root cause</h4>
-              <p>${text(f.rootCause)} <span class="kind">(confidence: ${esc(f.confidence)})</span></p>
-              ${f.evidence.length ? `<h4>Evidence</h4><ul>${f.evidence.map((e) => `<li>${text(e.statement)} <span class="kind">${esc(e.kind)}</span></li>`).join('')}</ul>` : ''}
-              ${f.implementationGuidance ? `<h4>How to fix</h4><p>${text(f.implementationGuidance)}</p>` : ''}
-              ${f.codeExample ? `<div class="code"><pre class="before">${esc(f.codeExample.before)}</pre><pre class="after">${esc(f.codeExample.after)}</pre></div>` : ''}
-              ${f.relatedResources.length ? `<h4>Learn more</h4><ul>${f.relatedResources.map((u) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a></li>`).join('')}</ul>` : ''}
-            </div>
-          </details>`).join('');
-      }
-
-      fetch('data.json')
-        .then((r) => r.json())
-        .then((data) => {
-          const when = new Date(data.site.auditedAt).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
-          document.getElementById('site-meta').innerHTML = `Audited <a href="${esc(data.site.url)}" target="_blank" rel="noopener">${esc(data.site.url)}</a> on ${esc(when)}`;
-          renderDevice(data, 'mobile');
-          renderFindings(data);
-          document.querySelectorAll('.toggle button').forEach((b) => b.addEventListener('click', () => renderDevice(data, b.dataset.device)));
-        })
-        .catch(() => {
-          document.getElementById('findings').textContent = 'Could not load the demo data.';
-        });
-    </script>
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+    <div class="demo-badge" role="note">Demo · sample data</div>
+    <script src="demo-shim.js"></script>
   </body>
 </html>

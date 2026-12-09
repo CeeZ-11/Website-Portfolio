@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Speed summary — juniper-rye.example — 12 Nov 2026</title>
+<style>
+*{box-sizing:border-box}
+html{color-scheme:light}
+body{margin:0;background:#eef1f5;color:#1d2433;font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.sheet{max-width:210mm;margin:0 auto;background:#fff;padding:12mm 14mm 10mm}
+@media screen{.sheet{margin:16px auto;box-shadow:0 1px 4px rgba(0,0,0,.12)}}
+@media print{body{background:#fff}.sheet{margin:0;box-shadow:none}}
+@page{size:A4;margin:0}
+.hdr{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;border-bottom:2px solid #1d2433;padding-bottom:8px;margin-bottom:12px;flex-wrap:wrap}
+.brand{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#3b5bdb}
+h1{margin:2px 0 0;font-size:21px}
+.meta{display:flex;gap:18px;margin:0}
+.meta dt{font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:#667085}
+.meta dd{margin:0;font-weight:600}
+h2{font-size:14px;margin:14px 0 6px}
+h2 .sub{font-weight:400;color:#667085;font-size:11px}
+.verdicts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.verdict{border-radius:8px;padding:10px 12px;border:1px solid;break-inside:avoid}
+.v-passing{background:#e8f6ee;border-color:#9fd8b8}
+.v-needs-work{background:#fff5e0;border-color:#f2c572}
+.v-failing{background:#fdecec;border-color:#f1a5a5}
+.v-none{background:#f2f4f7;border-color:#d0d5dd}
+.v-device{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#475467;font-weight:600}
+.v-label{font-size:24px;font-weight:800;line-height:1.15}
+.v-passing .v-label{color:#0a7d45}.v-needs-work .v-label{color:#b26a00}.v-failing .v-label{color:#c62828}.v-none .v-label{color:#475467}
+.v-text{margin:4px 0 4px}
+.v-note{margin:6px 0 0;font-size:11.5px;color:#7a5b00}
+.fix-title{font-weight:600}
+.v-source{font-size:10.5px;color:#475467}
+table.nums{width:100%;border-collapse:collapse}
+.nums th,.nums td{text-align:left;padding:4px 6px;border-bottom:1px solid #e4e7ec;vertical-align:middle}
+.nums thead th{font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:#667085;font-weight:600}
+.nums tbody th{font-weight:500}
+.abbr{color:#667085;font-weight:400}
+.chip{display:inline-block;min-width:64px;padding:1px 8px;border-radius:10px;font-weight:600;font-variant-numeric:tabular-nums}
+.r-good{background:#e8f6ee;color:#0a7d45}.r-needs-improvement{background:#fff5e0;color:#b26a00}.r-poor{background:#fdecec;color:#c62828}.r-unknown{background:#f2f4f7;color:#667085}
+.fixes{margin:0;padding-left:20px}
+.fix{margin:0 0 6px;break-inside:avoid}
+.fix-meta{font-size:11px;color:#667085}
+.tag{display:inline-block;background:#eef2ff;color:#3b5bdb;border-radius:4px;padding:0 5px;margin-right:4px;font-weight:600}
+.trend-cell{display:flex;align-items:center;gap:8px}
+.trend-val{font-size:11.5px;font-variant-numeric:tabular-nums}
+.spark{flex:none}
+.trend-notes{margin-top:6px;font-size:11.5px;color:#475467}
+.trend-notes ul{margin:2px 0 0;padding-left:18px}
+.muted{color:#667085}
+.ftr{margin-top:14px;padding-top:8px;border-top:1px solid #e4e7ec;font-size:10.5px;color:#475467}
+</style></head>
+<body><main class="sheet">
+<header class="hdr">
+  <div><div class="brand">Loadlens</div><h1>Website speed summary</h1></div>
+  <dl class="meta">
+    <div><dt>Site</dt><dd>juniper-rye.example</dd></div>
+    <div><dt>Audit date</dt><dd>12 Nov 2026</dd></div>
+    <div><dt>Pages checked</dt><dd>4</dd></div>
+  </dl>
+</header>
+<section class="verdicts"><div class="verdict v-failing" data-device="mobile" data-verdict="failing">
+  <div class="v-device">Mobile</div>
+  <div class="v-label">Failing</div>
+  <p class="v-text">In our simulated visit on mobile, main content loading is in Google&#39;s &quot;poor&quot; range, which can cost visitors and search ranking.</p>
+  
+  <div class="v-source">Based on a simulated lab visit — Google has no real-visitor data for this site yet</div>
+</div><div class="verdict v-passing" data-device="desktop" data-verdict="passing">
+  <div class="v-device">Desktop</div>
+  <div class="v-label">Passing</div>
+  <p class="v-text">In our simulated visit on desktop, the site loads quickly and stays stable.</p>
+  
+  <div class="v-source">Based on a simulated lab visit — Google has no real-visitor data for this site yet</div>
+</div></section>
+<section><h2>Key numbers <span class="sub">site averages</span></h2><table class="nums"><thead><tr><th>What it measures</th><th>Mobile</th><th>Desktop</th></tr></thead><tbody><tr><th scope="row">Main content shows <span class="abbr">(LCP)</span></th><td><span class="chip r-poor">5.2 s</span></td><td><span class="chip r-good">963 ms</span></td></tr><tr><th scope="row">Responds to taps and clicks <span class="abbr">(INP)</span></th><td><span class="chip r-unknown">No data</span></td><td><span class="chip r-unknown">No data</span></td></tr><tr><th scope="row">Layout stays stable <span class="abbr">(CLS)</span></th><td><span class="chip r-good">0.10</span></td><td><span class="chip r-good">0.03</span></td></tr><tr><th scope="row">First content appears <span class="abbr">(FCP)</span></th><td><span class="chip r-good">1.5 s</span></td><td><span class="chip r-good">385 ms</span></td></tr><tr><th scope="row">Page busy / unresponsive while loading <span class="abbr">(TBT)</span></th><td><span class="chip r-good">0 ms</span></td><td><span class="chip r-good">0 ms</span></td></tr><tr><th scope="row">Server starts responding <span class="abbr">(TTFB)</span></th><td><span class="chip r-good">2 ms</span></td><td><span class="chip r-good">1 ms</span></td></tr></tbody></table></section>
+<section><h2>Top fixes</h2><ol class="fixes"><li class="fix">
+  <div class="fix-title">Images are too heavy — compress or resize them</div>
+  <div class="fix-text"><strong>Where:</strong> hero.png (767 KB)</div>
+  <div class="fix-text">Compress the LCP image and/or serve a modern format (WebP/AVIF).</div>
+  <div class="fix-meta"><span class="tag">Main content speed</span> Content editor · affects 3 pages · worth up to ~25 score points</div>
+</li><li class="fix">
+  <div class="fix-title">Things move around on screen while the page loads</div>
+  <div class="fix-text"><strong>Where:</strong> main</div>
+  <div class="fix-text">Reserve space (a fixed-height container, or a CSS min-height) for any element that gets injected after initial render — ads, banners, and embeds are the most common causes of late…</div>
+  <div class="fix-meta"><span class="tag">Layout stability</span> Web developer · affects 3 pages · worth up to ~3 score points</div>
+</li><li class="fix">
+  <div class="fix-title">Some files stop the page from showing anything until they load</div>
+  <div class="fix-text"><strong>Where:</strong> reviews-widget.js, site.css</div>
+  <div class="fix-text">Eliminate render-blocking resources: inline critical CSS, defer non-critical CSS/JS, and use async/defer on scripts that don&#39;t need to run before first paint.</div>
+  <div class="fix-meta"><span class="tag">First paint</span> Web developer · affects 2 pages · worth up to ~2 score points</div>
+</li><li class="fix">
+  <div class="fix-title">Page is not served entirely over HTTPS</div>
+  <div class="fix-text"><strong>Where:</strong> one or more insecure (HTTP) requests</div>
+  <div class="fix-text">Serve every resource over HTTPS, including third-party requests where possible — mixed content (HTTP resources on an HTTPS page) is blocked or flagged by modern browsers and…</div>
+  <div class="fix-meta"><span class="tag">Best practices</span> Web developer · affects 4 pages</div>
+</li><li class="fix">
+  <div class="fix-title">Page is missing a meta description</div>
+  
+  <div class="fix-text">Add a &lt;meta name=&quot;description&quot;&gt; tag with a concise, unique summary of the page — search engines often use it as the snippet shown in results.</div>
+  <div class="fix-meta"><span class="tag">Search visibility</span> Content editor · affects 3 pages</div>
+</li></ol></section>
+<section><h2>Trend <span class="sub">this audit and up to 5 earlier ones</span></h2><p class="muted">First audit — no trend yet.</p></section>
+<footer class="ftr"><strong>How to read this:</strong> green means Google rates it good, amber means it needs improvement, red means poor.
+Verdicts use Google's real-visitor data (Chrome UX Report) when available, otherwise a simulated lab visit. Lower numbers are better.</footer>
+</main></body></html>
