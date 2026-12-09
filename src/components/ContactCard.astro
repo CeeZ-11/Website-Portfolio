@@ -9,7 +9,7 @@ import LocalTime from './LocalTime.astro';
 import Avatar3D from './Avatar3D.astro';
 
 const firstName = site.name.split(' ')[0];
-const intro = [`Hi, I'm ${firstName}.`, 'Ask me anything below.'];
+const intro = [`Hi, I'm ${firstName}.`, 'Pick a question and I’ll answer.'];
 
 type Link = { label: string; href: string; primary?: boolean; external?: boolean };
 type Answer = { id: string; question: string; reply: string; links: Link[]; copy?: boolean };
@@ -18,33 +18,33 @@ const mailto = `mailto:${site.email}`;
 const answers: Answer[] = [
   {
     id: 'email',
-    question: 'What’s your email?',
+    question: 'How do I reach you?',
     reply: `It’s ${site.email}.`,
     links: [{ label: 'Email me', href: mailto, primary: true }],
     copy: true,
   },
   {
     id: 'work',
-    question: 'What do you work on?',
+    question: 'What kind of things do you build?',
     reply:
       'Fast websites, technical SEO, and tools that automate the busywork. A few of them are live demos on this page.',
     links: [{ label: 'See my work', href: '#work', primary: true }],
   },
   {
     id: 'cv',
-    question: 'Can I see your CV?',
+    question: 'Is there a CV I can read?',
     reply: 'Sure. Read it in the browser, or print it as a two-page PDF.',
     links: [{ label: 'Open my CV', href: '/cv', primary: true }],
   },
   {
     id: 'talk',
-    question: 'Can we have a call?',
+    question: 'Could we set up a call?',
     reply: `Sure. Email me a couple of times that suit you. I’m in ${site.location.city} (GMT+8).`,
     links: [{ label: 'Email me', href: mailto, primary: true }],
   },
   {
     id: 'elsewhere',
-    question: 'Where else can I find you?',
+    question: 'Are you on LinkedIn or GitHub?',
     reply: 'LinkedIn for my work history, GitHub for code.',
     links: [
       { label: 'LinkedIn ↗', href: site.links.linkedin, external: true },

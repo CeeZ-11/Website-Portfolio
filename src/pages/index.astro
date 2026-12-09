@@ -88,7 +88,7 @@ const year = new Date().getFullYear();
       <div class="about-top">
         <div>
           <p class="statement">I taught web development before I built for the web.</p>
-          <p class="statement-sub">Off the clock: games and good coffee.</p>
+          <p class="statement-sub">After hours: games and good coffee.</p>
         </div>
         <OffTheClock />
       </div>
@@ -212,13 +212,16 @@ const year = new Date().getFullYear();
 
     <section aria-labelledby="contact" class="contact">
       <SectionHead id="contact" label="Contact" />
-      <p class="say-hello">Say hello.</p>
+      <p class="say-hello">Let's talk.</p>
       <p class="say-sub">Work, a question, or just a good game recommendation.</p>
       <ContactCard />
     </section>
 
     <footer class="footer label">
-      <span>Built with Astro. No trackers, no cookies.</span>
+      <span>
+        Built with Astro. No trackers, no cookies. Design inspired by{' '}
+        <a href="https://lashacommits.com/" rel="noopener">Lasha's portfolio</a>.
+      </span>
       <span>© {year} {site.name}</span>
     </footer>
   </main>

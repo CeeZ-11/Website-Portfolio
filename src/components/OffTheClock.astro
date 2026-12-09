@@ -1,5 +1,5 @@
 ---
-// "Off the clock": a small pixel-art desk (a monitor with a game on it, a controller, a coffee
+// "After hours": a small pixel-art desk (a monitor with a game on it, a controller, a coffee
 // mug) in the same pixel style as the avatar. Two buttons, or tapping/hovering an object, switch
 // between games and coffee: the chosen things stay lit and the caption changes.
 // Motion: a hopping game sprite and rising steam, transform/opacity only, paused off screen and
@@ -101,8 +101,8 @@ const modes = [
 
 <figure class="otc" data-otc data-mode="games">
   <figcaption class="otc-head">
-    <span class="label">Off the clock</span>
-    <span class="otc-tabs" role="group" aria-label="Off the clock">
+    <span class="label">After hours</span>
+    <span class="otc-tabs" role="group" aria-label="After hours">
       {
         modes.map((mode, i) => (
           <button type="button" class="otc-tab" data-pick={mode.id} data-caption={mode.caption} aria-pressed={i === 0 ? 'true' : 'false'}>

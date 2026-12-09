@@ -6,7 +6,7 @@
 import Icon from './Icon.astro';
 ---
 
-<button class="sound-toggle" type="button" aria-pressed="true" aria-label="Turn click sounds off" data-sound="none">
+<button class="sound-toggle" type="button" aria-pressed="true" aria-label="Mute sounds" data-sound="none">
   <Icon name="sound" size={18} class="icon-on" />
   <Icon name="mute" size={18} class="icon-off" />
 </button>
@@ -67,7 +67,7 @@ import Icon from './Icon.astro';
   const show = () => {
     for (const b of buttons) {
       b.setAttribute('aria-pressed', String(on));
-      b.setAttribute('aria-label', on ? 'Turn click sounds off' : 'Turn click sounds on');
+      b.setAttribute('aria-label', on ? 'Mute sounds' : 'Unmute sounds');
     }
   };
   show();
