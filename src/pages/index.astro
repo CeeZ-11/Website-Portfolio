@@ -9,6 +9,7 @@ import Dock from '../components/Dock.astro';
 import ScreensWall from '../components/ScreensWall.astro';
 import SpeedBadge from '../components/SpeedBadge.astro';
 import Avatar3D from '../components/Avatar3D.astro';
+import EarlierWork from '../components/EarlierWork.astro';
 import HeroField from '../components/HeroField.astro';
 import OffTheClock from '../components/OffTheClock.astro';
 import ContactCard from '../components/ContactCard.astro';
@@ -16,7 +17,6 @@ import HoverPreview from '../components/HoverPreview.astro';
 import { profileJsonLd } from '../lib/structured-data';
 import { site } from '../data/site';
 import { work } from '../data/work';
-import { earlier } from '../data/earlier';
 import { experience, education, skills } from '../data/resume';
 
 const year = new Date().getFullYear();
@@ -189,25 +189,7 @@ const year = new Date().getFullYear();
 
     <section aria-labelledby="earlier">
       <SectionHead id="earlier" label="Earlier work" />
-      <div class="earlier">
-        {
-          earlier.map((group) => (
-            <div>
-              <h3 class="label sub-label">{group.name}</h3>
-              <ul class="link-list">
-                {group.projects.map((p) => (
-                  <li>
-                    <a href={p.url} rel="noopener">
-                      {p.title}
-                      {p.kind === 'code' && <span class="muted"> (code)</span>}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))
-        }
-      </div>
+      <EarlierWork />
     </section>
 
     <section aria-labelledby="contact" class="contact">
@@ -563,29 +545,6 @@ const year = new Date().getFullYear();
     margin-block: var(--space-12) var(--space-4);
   }
 
-  /* Earlier work */
-  .earlier {
-    display: grid;
-    grid-template-columns: 1fr 2fr;
-    gap: var(--space-8);
-  }
-
-  .earlier .sub-label {
-    margin-block-start: 0;
-  }
-
-  .link-list {
-    list-style: none;
-    padding: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-6);
-  }
-
-  .earlier > div:first-child .link-list {
-    flex-direction: column;
-  }
-
   .cv-link {
     margin-block-start: var(--space-6);
     font-size: var(--text-sm);
@@ -637,14 +596,9 @@ const year = new Date().getFullYear();
     }
 
     .skill-row,
-    .timeline-row,
-    .earlier {
+    .timeline-row {
       grid-template-columns: 1fr;
       gap: var(--space-2);
-    }
-
-    .earlier {
-      gap: var(--space-8);
     }
   }
 </style>

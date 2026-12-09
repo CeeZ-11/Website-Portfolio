@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { work } from '../src/data/work.js';
-import { earlier } from '../src/data/earlier.js';
+import { allEarlier } from '../src/data/earlier.js';
 import { experience } from '../src/data/resume.js';
 
 const publicDir = fileURLToPath(new URL('../public/', import.meta.url));
@@ -22,8 +22,14 @@ describe('featured work', () => {
 });
 
 describe('earlier work', () => {
+  it('has unique slugs and at least one tag each', () => {
+    const slugs = allEarlier.map((p) => p.slug);
+    expect(new Set(slugs).size).toBe(slugs.length);
+    for (const p of allEarlier) expect(p.tags.length, p.title).toBeGreaterThan(0);
+  });
+
   it('uses https links only', () => {
-    for (const p of earlier.flatMap((g) => g.projects)) {
+    for (const p of allEarlier) {
       expect(new URL(p.url).protocol, p.title).toBe('https:');
     }
   });
