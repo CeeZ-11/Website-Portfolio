@@ -1,11 +1,12 @@
 # Decisions
 
-## 2026-12-09: Work demos that feel like the real dashboards (planned, not started)
+## 2026-12-09: Work demos that feel like the real dashboards (done 2026-12-10)
 
 - Chose: replace the simplified demo pages with interactive copies of each tool's real dashboard, running on made-up sample data only, and restyled on purpose (own colours, layout details and labels changed) so they show what each tool does without being an exact copy of the company's internal interface. Each shows a "Demo · sample data" badge.
 - Instead of: the current one-style report pages (too far from what was built) or exact copies of the internal UIs (reveals too much about company tools).
 - Why: visitors should be able to click around something that works like the real thing.
 - How: each demo copy is made in that project's own repo and session (pmw-session-handoff), then only the finished static build is copied into `public/demos/<name>/`; it must pass the demo blocklist check. Order: Analytics Health (already has a sample-data mode), then Speed Engine, Visibility Scanner, and Command Center last (needs an in-browser stand-in for its server). Site QA has no screen of its own: keep its current demo or show it inside the Command Center demo.
+- Done: Analytics Health → "Tagwatch" (`npm run build:demo` in pmw-analytics-health), Speed Engine → "Loadlens" (`npm run build:demo`, sample audits from `npm run demo:data`), Visibility → "Searchlight" (`npm run dashboard:demo`, data written in `src/demo-data.ts`), Command Center → "Nightdesk" (`npm run build:demo`). Each repo has a test that searches its demo build for real names, IDs and outside hosts. To update a demo, rebuild it there and replace the whole `public/demos/<name>/` folder. Site QA kept its own demo.
 - Revisit if: the manager asks for less (or more) to be shown.
 
 ## 2026-12-09: Interface sounds

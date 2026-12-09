@@ -12,7 +12,7 @@ branch; `main` still holds the old React site that is live today. Decisions: `do
 - `src/data/site.ts`: name, contact, links, time zone. The one source of truth for personal details.
 - `src/styles/tokens.css`: colours (dark default, light via OS or `data-theme`), type, spacing. Use tokens, not raw values.
 - `src/layouts/Base.astro`: meta tags, fonts (self-hosted Fontsource: Figtree + JetBrains Mono), theme bootstrap.
-- `public/demos/`: standalone work demos served as-is. Rebuild their data only with `scripts/build-*-demo.mjs` (they enforce the blocklist).
+- `public/demos/`: standalone work demos served as-is. Four are demo builds of the real dashboards, made in each tool's own repo and copied in whole (see the 2026-12-09 demos decision); never edit them here. Site QA's data is rebuilt only with `scripts/build-site-qa-demo.mjs` (it enforces the blocklist).
 - `test/`: Vitest, node environment, no network.
 
 ## Rules
