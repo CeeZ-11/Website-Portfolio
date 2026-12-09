@@ -1,0 +1,127 @@
+---
+// Starter home page: shows the type, colour and spacing system. Real sections come next.
+import Base from '../layouts/Base.astro';
+import { site } from '../data/site';
+import { formatLocalTime } from '../lib/local-time';
+
+const { time, offset } = formatLocalTime(new Date(), site.location.timeZone);
+
+const sample = [
+  { title: 'Speed Engine', summary: 'Finds why a page is slow and what to fix first.', tags: 'TypeScript · live demo' },
+  { title: 'Analytics Health', summary: 'Daily check that analytics still works on hundreds of sites.', tags: 'n8n · live demo' },
+];
+---
+
+<Base>
+  <main class="container page">
+    <header class="intro">
+      <h1 class="name">{site.name}</h1>
+      <p class="hero">
+        I make websites fast <span class="muted">and automate the busywork around them.</span>
+      </p>
+      <p class="status"><span class="dot" aria-hidden="true"></span>Rebuild in progress.</p>
+    </header>
+
+    <section aria-labelledby="work-title">
+      <div class="section-head"><h2 id="work-title" class="label">Selected work</h2></div>
+      <ol class="work">
+        {
+          sample.map((item, i) => (
+            <li class="work-row">
+              <span class="label index">{String(i + 1).padStart(2, '0')}</span>
+              <div>
+                <h3 class="work-title">{item.title}</h3>
+                <p class="muted">{item.summary}</p>
+              </div>
+              <span class="label tags">{item.tags}</span>
+            </li>
+          ))
+        }
+      </ol>
+    </section>
+
+    <footer class="label footer">
+      {site.location.city} {time} {offset}
+    </footer>
+  </main>
+</Base>
+
+<style>
+  .page {
+    padding-block: var(--space-16) var(--space-24);
+    display: grid;
+    gap: var(--space-24);
+  }
+
+  .name {
+    font-size: var(--text-lg);
+    font-weight: 500;
+    margin-block-end: var(--space-6);
+  }
+
+  .hero {
+    font-size: var(--text-hero);
+    font-weight: 600;
+    line-height: var(--leading-tight);
+    letter-spacing: var(--tracking-tight);
+    max-width: 20ch;
+  }
+
+  .muted {
+    color: var(--color-text-muted);
+  }
+
+  .status {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-block-start: var(--space-8);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: var(--radius-pill);
+    background: var(--color-ok);
+  }
+
+  .work {
+    list-style: none;
+    padding: 0;
+    border-top: 1px solid var(--color-line);
+  }
+
+  .work-row {
+    display: grid;
+    grid-template-columns: 3rem 1fr auto;
+    align-items: baseline;
+    gap: var(--space-4);
+    padding-block: var(--space-8);
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .work-title {
+    font-size: var(--text-2xl);
+    font-weight: 500;
+    letter-spacing: var(--tracking-tight);
+    line-height: var(--leading-tight);
+    margin-block-end: var(--space-2);
+  }
+
+  .tags {
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  @media (max-width: 40rem) {
+    .work-row {
+      grid-template-columns: 2.25rem 1fr;
+    }
+
+    .tags {
+      grid-column: 2;
+    }
+  }
+</style>

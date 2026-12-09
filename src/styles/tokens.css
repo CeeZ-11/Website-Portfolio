@@ -1,0 +1,84 @@
+/* Design tokens. Dark is the default; light applies via the OS setting or the theme toggle
+   (data-theme on <html>). Accent is used sparingly: links on hover, status dots, focus rings. */
+
+:root {
+  /* Type */
+  --font-sans: 'Figtree Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'Cascadia Code', Consolas, monospace;
+
+  --text-xs: 0.75rem; /* mono labels */
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.5rem; /* section titles */
+  --text-2xl: 2rem; /* work item titles */
+  --text-hero: clamp(2rem, 1.2rem + 3.6vw, 2.65rem);
+
+  --leading-tight: 1.12;
+  --leading-normal: 1.6;
+  --tracking-tight: -0.03em;
+  --tracking-label: 0.08em;
+
+  /* Space (4px base) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-24: 6rem;
+
+  /* Layout */
+  --content-width: 50.5rem; /* ~808px */
+  --gutter: var(--space-6);
+  --radius-sm: 0.5rem;
+  --radius-md: 0.875rem;
+  --radius-pill: 999px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --duration-fast: 150ms;
+  --duration-base: 250ms;
+
+  /* Colour: dark (default) */
+  --color-bg: #0f0f10;
+  --color-surface: #18181a;
+  --color-surface-raised: #222225;
+  --color-text: #edebe5;
+  --color-text-muted: #a3a19b;
+  --color-text-faint: #6f6d68;
+  --color-line: #2a2a2d;
+  --color-accent: #ff8a3d;
+  --color-ok: #4ade80;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) {
+    --color-bg: #f7f6f2;
+    --color-surface: #efede7;
+    --color-surface-raised: #ffffff;
+    --color-text: #18181a;
+    --color-text-muted: #5c5a55;
+    --color-text-faint: #8b8983;
+    --color-line: #dedbd3;
+    --color-accent: #c2410c;
+    --color-ok: #15803d;
+    color-scheme: light;
+  }
+}
+
+:root[data-theme='light'] {
+  --color-bg: #f7f6f2;
+  --color-surface: #efede7;
+  --color-surface-raised: #ffffff;
+  --color-text: #18181a;
+  --color-text-muted: #5c5a55;
+  --color-text-faint: #8b8983;
+  --color-line: #dedbd3;
+  --color-accent: #c2410c;
+  --color-ok: #15803d;
+  color-scheme: light;
+}
