@@ -19,6 +19,7 @@ export function profileJsonLd() {
       addressCountry: 'PH',
     },
     sameAs: [site.links.linkedin, site.links.github],
+    worksFor: { '@type': 'Organization', name: site.company.name, url: site.company.url },
     knowsAbout: skills.flatMap((group) => group.skills),
     alumniOf: education
       .filter((school) => school.name.startsWith('University'))

@@ -9,6 +9,8 @@ export const site = {
   url: 'https://website-portfolio-nine-beige.vercel.app',
   email: 'seamorestrabon@gmail.com',
   location: { city: 'Bacolod', country: 'Philippines', timeZone: 'Asia/Manila' },
+  /** Current employer, linked in the intro (icon: src/assets/pmw-icon.png). */
+  company: { name: 'Property Manager Websites', url: 'https://www.propertymanagerwebsites.com/' },
   links: {
     linkedin: 'https://www.linkedin.com/in/seamor-estrabon-771247172/',
     github: 'https://github.com/CeeZ-11',
