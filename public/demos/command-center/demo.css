@@ -1,0 +1,18 @@
+/* Portfolio demo look (scripts/build-demo.mjs loads it after the app's stylesheet): a warm-graphite night with an
+   orange accent, rounder cards and the system font. Only tokens and a few demo-only rules; the app's layout stays. */
+:root,[data-theme="dark"],[data-theme="light"]{
+  --bg:#0f0f10; --surface:#18181b; --sunk:#202024; --line:#2c2c31; --text:#f2f0ed; --muted:#bdb8b1; --faint:#9c968e;
+  --accent:#ff8a3d; --accent-ink:#2b1404; --accent-soft:#3a2416; --accent-text:#ff9d5c;
+  --due:#f5b35c; --due-soft:#3a2c1a; --ok:#6fd3a8; --ok-soft:#173329; --warn:#ff7a6b; --warn-soft:#3d2121; --mine:#b5a2ff; --mine-soft:#29243f;
+  --fill-acc:#4a2a14; --fill-due:#4a3416; --fill-ok:#1b3b2e; --fill-warn:#4d2222; --fill-mine:#29243f; --fill-blue:#1d2f3f; --fill-quiet:#26262b; --fill-hover:#34343a; --fill-pink:#3a2131;
+  --edge-acc:#7a4320; --edge-warn:#6e2f2f; --text-soft:#e3dfda;
+  --r-chip:10px; --r-btn:12px; --r-card:18px; --r-panel:24px;
+  --sh-panel:0 0 0 1px rgba(255,255,255,.05),0 10px 28px rgba(0,0,0,.4); --sh-card:0 1px 0 rgba(255,255,255,.04) inset,0 2px 8px rgba(0,0,0,.25); --sh-lift:0 0 0 1px rgba(255,255,255,.07),0 12px 30px rgba(0,0,0,.45);
+  color-scheme:dark;
+}
+body,[data-theme="light"] body{background:radial-gradient(1100px 480px at 80% -10%,#2a1a10 0%,transparent 60%) fixed,var(--bg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2,h3,.p > h2,.wy-t b,.pj-nums b,.stat b,.wm-nav b{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:-.015em}
+/* Demo only: no theme switch, no internal pages or links. */
+#theme-btn,.nav-guide,.rail [data-v="guides"],.ess-monday,.ess-mf{display:none!important}
+.demo-badge{position:fixed;z-index:9000;right:14px;bottom:14px;padding:6px 12px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font:600 12.5px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.4);pointer-events:none}
+@media (max-width:600px){.demo-badge{bottom:auto;top:10px;right:10px}}

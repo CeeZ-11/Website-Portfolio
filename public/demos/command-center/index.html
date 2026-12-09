@@ -1,185 +1,1312 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Command Center Demo</title>
-    <meta name="description" content="Demo of Command Center, a personal work dashboard with an AI morning briefing and a 3D character that levels up with real work, by Seamor Estrabon. Fictional sample data." />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" />
-    <link rel="stylesheet" href="../demo.css" />
-    <style>
-      .layout { display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; align-items: start; }
-      .briefing { font-size: 15px; }
-      .briefing .from { color: var(--muted); font-size: 12px; margin-bottom: 6px; }
-      .counts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
-      .count { background: var(--panel-2); border-radius: 8px; padding: 8px; text-align: center; }
-      .count .value { font-size: 22px; font-weight: 600; }
-      .count .name { font-size: 11px; color: var(--muted); }
-      .task { display: grid; grid-template-columns: 4px 1fr auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
-      .task:last-child { border-bottom: 0; }
-      .task .bar-sk { width: 4px; align-self: stretch; border-radius: 2px; }
-      .task .name { font-size: 14px; }
-      .task small { color: var(--muted); font-size: 12px; }
-      .task .xp { font-size: 12px; color: var(--muted); white-space: nowrap; }
-      .over { color: var(--poor); }
-      .soon { color: var(--warn); }
-      h3 { font-size: 15px; margin: 18px 0 4px; }
-      h3:first-child { margin-top: 0; }
-      .warnline { background: rgba(252, 195, 97, 0.1); border: 1px solid rgba(252, 195, 97, 0.3); color: var(--warn); border-radius: 8px; padding: 8px 12px; font-size: 13px; margin-top: 12px; }
-      .level { display: flex; align-items: baseline; gap: 10px; }
-      .level .value { font-size: 40px; font-weight: 600; }
-      .xpbar { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; margin: 8px 0 4px; }
-      .xpbar span { display: block; height: 100%; background: var(--accent); }
-      .skill { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; font-size: 13px; margin-top: 10px; }
-      .skill .track { grid-column: 1 / -1; height: 5px; background: var(--line); border-radius: 3px; overflow: hidden; }
-      .skill .track span { display: block; height: 100%; }
-      .hero-frame { width: 100%; height: 640px; border: 1px solid var(--line); border-radius: 12px; background: #0a0d1a; display: block; }
-      @media (max-width: 800px) {
-        .layout { grid-template-columns: 1fr; }
-        .counts { grid-template-columns: repeat(2, 1fr); }
-        .task { grid-template-columns: 4px 1fr; row-gap: 2px; }
-        .task .xp { grid-column: 2; }
-        .hero-frame { height: 560px; }
-      }
-    </style>
-  </head>
-  <body>
-    <div class="wrap">
-      <header>
-        <a class="back" href="/#/portfolio">← Back to portfolio</a>
-        <h1>Command Center: demo</h1>
-        <p class="meta">My personal work dashboard: one place to start the day, with a game layer that rewards real work.</p>
-      </header>
-
-      <div class="note">
-        <strong>How this demo works:</strong> the real app reads my task board, calendar and team
-        channels through n8n, asks an AI model (Gemini) to write a morning briefing from the facts,
-        and turns finished work into XP for a 3D character. It runs on Cloudflare Workers behind a
-        login. <strong>Everything below is fictional sample data</strong>; the 3D character at the
-        bottom is the real one.
-      </div>
-
-      <section class="video-tour" aria-labelledby="tour-heading">
-        <h2 id="tour-heading">Video tour <span class="meta">3:42, with narration and captions</span></h2>
-        <video controls preload="none" playsinline poster="tour-poster.jpg" width="1440" height="900">
-          <source src="tour.mp4" type="video/mp4" />
-          <track kind="captions" src="tour.vtt" srclang="en" label="English" />
-          Your browser can't play this video. <a href="tour.mp4">Download the tour</a>.
-        </video>
-      </section>
-
-      <div class="layout">
-        <div>
-          <section class="card briefing">
-            <div class="from" id="today"></div>
-            <div id="briefing"></div>
-            <div class="counts" id="counts"></div>
-            <div id="crunch"></div>
-          </section>
-
-          <section class="card" style="margin-top: 16px">
-            <h3>Due now</h3>
-            <div id="due-now"></div>
-            <h3>Coming up</h3>
-            <div id="upcoming"></div>
-            <h3>Waiting on review</h3>
-            <div id="review"></div>
-            <h3>Blocked</h3>
-            <div id="blocked"></div>
-            <h3>Stale: update or close</h3>
-            <p class="meta">Overdue and untouched for 30+ days. Never counted as a priority.</p>
-            <div id="stale"></div>
-          </section>
-        </div>
-
-        <aside class="card">
-          <h3>Growth</h3>
-          <div class="level"><div class="value" id="level"></div><div id="title" class="meta"></div></div>
-          <div class="xpbar"><span id="xpbar"></span></div>
-          <div class="meta" id="xptext"></div>
-          <div id="skills"></div>
-          <h3>Done today</h3>
-          <div id="done"></div>
-        </aside>
-      </div>
-
-      <h2>The 3D character</h2>
-      <p class="meta">Each piece of gear follows one skill and upgrades as that skill levels up. Drag to turn it, try the presets, or play the level-up moment.
-        <a href="hero.html" target="_blank" rel="noopener">Open full screen</a></p>
-      <iframe class="hero-frame" src="hero.html" title="3D character prototype" loading="lazy"></iframe>
-
-      <footer>
-        Built with HTML, JavaScript and three.js (app), Cloudflare Workers and D1 (backend), n8n and
-        Gemini (data and AI writing). Source code is private. · <a href="/#/portfolio">Seamor Estrabon</a>
-      </footer>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nightdesk · demo</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%229%22%20fill%3D%22%230f0f10%22%2F%3E%3Cpath%20d%3D%22M20.5%207.5a9%209%200%201%200%204%2013.8A7.5%207.5%200%200%201%2020.5%207.5z%22%20fill%3D%22%23ff8a3d%22%2F%3E%3C%2Fsvg%3E">
+<meta name="robots" content="noindex">
+<script src="demo-shim.js"></script>
+<script>
+/* theme-fmt:start (tests/rules.test.mjs runs it) */
+// Day and night (Nov 17): light from 6:00 to 17:59 by this computer's clock, dark otherwise; Light or Dark always wins.
+// It runs here, before the stylesheet draws anything, so the page never flashes the wrong look.
+function ccTheme(hour, mode){ return mode === 'light' || mode === 'dark' ? mode : (hour >= 6 && hour < 18 ? 'light' : 'dark'); }
+/* theme-fmt:end */
+(function(){ var m = 'auto'; try { m = localStorage.getItem('cc-theme') || 'auto'; } catch (e) {} document.documentElement.setAttribute('data-theme', ccTheme(new Date().getHours(), m)); })();
+</script>
+<link rel="stylesheet" href="command-center.css">
+<link rel="stylesheet" href="demo.css">
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three/three.module.js",
+  "three/addons/": "./vendor/three/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="demo-badge" role="note">Demo · sample data</div>
+<div class="shell">
+<aside class="rail" aria-label="Sections">
+  <nav class="nav" aria-label="Views" id="tabs">
+    
+    <div class="nav-grp" role="group" aria-label="Start of the night">
+      <button type="button" data-v="briefing" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7"/></svg>Today<em id="nav-today"></em></button>
+      <button type="button" data-v="replies"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5h16v10H9.5L5.5 19v-3.5H4z"/><path d="M8 9.5h8M8 12.5h5"/></svg>Replies<em id="nav-replies"></em></button>
+      <button type="button" data-v="month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Month</button>
     </div>
+    <span class="nav-sep" aria-hidden="true"></span>
+    <div class="nav-grp" role="group" aria-label="Work">
+      <button type="button" data-v="tasks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M7.5 9l1.5 1.5 3-3M7.5 15l1.5 1.5 3-3M14.5 9h3M14.5 15h3"/></svg>Tasks<em id="nav-tasks"></em></button>
+      <button type="button" data-v="guides"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5c2.5-1 5-1 8 1v13c-3-2-5.5-2-8-1z"/><path d="M20 5.5c-2.5-1-5-1-8 1v13c3-2 5.5-2 8-1z"/></svg>Guides</button>
+      <button type="button" data-v="clients"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.8a3.3 3.3 0 0 1 0 6.4M18.5 14.8c1.7.8 2.7 2.5 3 5.2"/></svg>Clients<em id="nav-clients"></em></button>
+      <button type="button" data-v="projects"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="7" height="7" rx="1.5"/><rect x="13.5" y="4" width="7" height="7" rx="1.5"/><rect x="3.5" y="13" width="7" height="7" rx="1.5"/><rect x="13.5" y="13" width="7" height="7" rx="1.5"/></svg>Projects<em id="nav-projects"></em></button>
+      <button type="button" data-v="people"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.8 20c.6-3.5 3.1-5.3 6.2-5.3s5.6 1.8 6.2 5.3"/><path d="M15 3.5h6v4.2h-2.6L16.5 9.6V7.7H15z"/></svg>People<em id="nav-people"></em></button>
+      <button type="button" data-v="notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h9l3.5 3.5v13.5H6z"/><path d="M9 11h7M9 15h7"/></svg>Notes<em id="nav-notes"></em></button>
+    </div>
+    <span class="nav-sep" aria-hidden="true"></span>
+    <div class="nav-grp" role="group" aria-label="Close the shift">
+      <button type="button" data-v="reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Reports</button>
+    </div>
+    <span class="nav-sep" aria-hidden="true"></span>
+    <div class="nav-grp" role="group" aria-label="Learn">
+      <button type="button" data-v="claude"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/></svg>News<em id="nav-claude"></em></button>
+      <button type="button" data-v="growth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6-5.3-3-5.3 3 1.2-6L3.4 9.3l6-.7z"/></svg>Growth<em id="nav-lv"></em></button>
+    </div>
+    <a class="nav-guide" href="#" target="_blank" rel="noopener" title="Nightdesk guide (opens in a new tab)" aria-label="Nightdesk guide, opens in a new tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5C6.5 4 9.5 4 12 5.5v14C9.5 18 6.5 18 4 19.5z"/><path d="M20 5.5C17.5 4 14.5 4 12 5.5v14c2.5-1.5 5.5-1.5 8 0z"/></svg></a>
+  </nav>
+  <button type="button" class="lvring" id="lvring" data-go="growth"><i><b id="r-lv">1</b></i><span id="r-lvt">Level 1</span></button>
+</aside>
 
-    <script>
-      const SKILLS = { SPD: 'Core Web Vitals', INS: 'Technical SEO', LOR: 'Structured data', EMP: 'Accessibility', CRF: 'Automation', ORC: 'AI search', DEV: 'Front-end builds', GEN: 'General' };
-      const SKILL_COLOR = { SPD: '#4fb3ff', INS: '#b18cff', LOR: '#ffb86b', EMP: '#62d4a8', CRF: '#f28ad0', ORC: '#7ee0e8', DEV: '#8fa2ff', GEN: '#a0a6c4' };
-      const XP_BY_SIZE = { S: 20, M: 50, L: 100 };
+<main class="main">
+  <header class="top">
+    <div><h1 id="b-h">Good morning, Maya</h1><p id="today-date"></p></div>
+    <div class="sync">
+      <button type="button" class="ns-pill" id="ns-pill" aria-haspopup="dialog" aria-expanded="false" hidden></button>
+      <div class="seg wv-switch" id="wv-switch" role="group" aria-label="Today view" title="Classic is the panels. World shows the same night as an office you can explore. Remembered in this browser." hidden><button type="button" data-wv="classic" aria-pressed="true">Classic</button><button type="button" data-wv="world" aria-pressed="false">World</button></div>
+      <button type="button" class="btn theme-btn" id="theme-btn"></button>
+      <details class="srcmenu" id="srcmenu">
+        <summary><span class="dot" id="src-dot" aria-hidden="true"></span><small id="synced" role="status" aria-live="polite">Connecting…</small></summary>
+        <div class="srcpop"><h2 style="font-size:15px">Sources</h2><div id="sources" style="margin-top:6px"></div></div>
+      </details>
+      <button type="button" class="btn" id="sync">Sync now</button>
+      <button type="button" class="btn primary" id="build">Build today’s briefing</button>
+      <button type="button" class="btn primary" id="rp-now" hidden>Report this shift</button>
+    </div>
+    <div class="pip" id="pip">
+      <button type="button" class="pip-btn" id="pip-btn" aria-expanded="false" aria-controls="pip-panel" aria-label="Pip, your assistant">
+        <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><g class="pip-float">
+          <ellipse cx="32" cy="60" rx="14" ry="3" fill="rgba(0,0,0,.18)"/>
+          <path d="M32 6c13 0 22 10 22 23 0 9-4 16-9 20l3 7-8-4c-2.5.7-5 1-8 1-13 0-22-10-22-24S19 6 32 6z" fill="#3f5bd8"/>
+          <path d="M32 9c11 0 19 8.5 19 20 0 5-1.5 9-4 12.5C44 30 38 22 32 22s-12 8-15 19.5C14.5 38 13 34 13 29 13 17.5 21 9 32 9z" fill="#5a75ef"/>
+          <circle cx="23" cy="17" r="3.5" fill="#a9b8ff"/>
+          <g class="pip-eyes"><ellipse cx="25" cy="30" rx="3.6" ry="4.6" fill="#fff"/><ellipse cx="39" cy="30" rx="3.6" ry="4.6" fill="#fff"/><circle cx="26" cy="31" r="2" fill="#141a3c"/><circle cx="40" cy="31" r="2" fill="#141a3c"/></g>
+          <path d="M27 39c3 2.6 7 2.6 10 0" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          <path d="M32 6l2-5 3 4" fill="#f3c75a"/>
+        </g></svg>
+        <span class="pip-badge" id="pip-badge" hidden>0</span>
+      </button>
+      <div class="pip-bubble" id="pip-bubble" role="status" aria-live="polite" hidden></div>
+      <div class="pip-panel" id="pip-panel" role="dialog" aria-label="Pip’s notices" hidden></div>
+    </div>
+  </header>
 
-      const esc = (s) =>
-        String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-      const dateOf = (ymd) => new Date(ymd + 'T12:00:00Z');
-      const fmtDay = (ymd) => dateOf(ymd).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+  
+  <section class="view today" id="v-briefing" aria-label="Today">
+    <section class="wv" id="wv" aria-label="Today as a night office" hidden>
+      <div class="wv-stage" id="wv-stage">
+        <div class="wv-world" id="wv-world">
+          <canvas id="wv-cv" width="480" height="270" tabindex="0" aria-label="Night office. Arrow keys move between things, Enter opens one, Z zooms, Escape zooms out. The same things are listed beside it."></canvas>
+          <div class="wv-room" id="wv-room" aria-hidden="true"></div>
+          <div class="wv-tip" id="wv-tip" role="status" aria-live="polite"></div>
+          <button type="button" class="btn small wv-zoomout" id="wv-zoomout">Whole floor</button>
+          <div class="wv-coach" id="wv-coach" hidden><div><b>Your night, as an office</b><p>Hover anything to see what it is, click to open it. Drag a task card onto your desk to make it Up next, or a letter onto the desk to answer it. Double-click a room to zoom.</p><button type="button" class="btn primary small" id="wv-coachok">Got it</button></div></div>
+        </div>
+      </div>
+      <aside class="wv-side p">
+        <div class="wv-drawer" id="wv-drawer" aria-live="polite"><span class="wv-k">The office</span><h2>Click anything</h2><p>Every thing in the office opens what it stands for: tasks, replies, the meeting and its prep, problems, keys and sites.</p></div>
+        <div class="wv-tools"><button type="button" class="btn small" id="wv-sound" aria-pressed="false">Sound off</button><button type="button" class="btn small" id="wv-rain" aria-pressed="false">Rain</button></div>
+        <details class="wv-all"><summary>Everything in the office</summary><ul id="wv-list"></ul></details>
+      </aside>
+    </section>
+    <section class="tn-band" id="tn-band" aria-label="Tonight’s shift"></section>
+    <div class="tgrid tgrid3">
+      <div class="tcol">
+        <section class="p tn-next" id="tn-next" aria-label="Up next"></section>
+        <section class="p pnow" aria-labelledby="n-h" id="sec-now">
+          <h2 id="n-h"><span id="now-title" data-hint="Open monday tasks due in the next 2 days or already late. Stale ones (untouched 30+ days) are left out. Once you plan the night, this shows your plan instead.">Due soon or late</span> <em id="now-count"></em><button type="button" class="btn pl-open" id="plan-btn">Plan my day</button></h2>
+          <div class="pl-cap" id="plan-cap" hidden></div>
+          <div class="scroll" id="now"></div>
+          <form class="add" id="addform">
+            <label for="add-title" class="sr">New personal task</label>
+            <input type="text" id="add-title" placeholder="Add a personal task…" autocomplete="off">
+            <label for="add-due" class="sr">Due date</label>
+            <input type="date" id="add-due">
+            <button type="submit" class="btn">Add</button>
+          </form>
+        </section>
+      </div>
+      <div class="tcol tcol-mid">
+        
+        <section class="p pwy" aria-labelledby="wy-h" id="sec-waiting">
+          <h2 id="wy-h"><span data-hint="What needs you: replies to send, work blocked on others and what is due this week. Each tile opens the page that deals with it. The bars are tasks due per day for the next 14 days.">Waiting on you</span></h2>
+          <div class="wy-grid" id="wy-grid"></div>
+          <div class="days" id="days" role="group" aria-label="Tasks due per day, next 14 days"></div>
+          <div id="crunch"></div>
+        </section>
+        <section class="p psched" aria-labelledby="sc-h" id="sec-sched">
+          <h2 id="sc-h"><span id="sc-title" data-hint="Your meetings for the next 7 days from Google Calendar, with who is in each. From an hour before a small meeting, what to bring shows at the top.">Schedule</span> <em id="sc-count"></em></h2>
+          <div class="scroll">
+            <div id="cal"><p class="sub">Loading your calendar…</p></div>
+            <div class="ydiv"><h3 id="y-h" data-hint="What you marked Done in monday during your last shift.">Yesterday</h3><div id="yday"><p class="sub">Loading…</p></div></div>
+          </div>
+        </section>
+      </div>
+      <div class="tcol">
+        <section class="p pbrief" aria-labelledby="br-h" id="sec-brief">
+          <h2 id="br-h"><span data-hint="Written once per shift by Gemini from task names, statuses, dates and meeting titles. Never from messages, notes or anything personal.">Briefing</span> <em id="built-at" role="status" aria-live="polite"></em></h2>
+          <div class="scroll">
+            <p class="btext empty" id="brief">Your briefing reads your monday tasks and calendar, then tells you what matters today and what to do first.</p>
+            <h3 class="minih" data-hint="Gemini's top 3 from what is due and tonight's meetings.">Do these first</h3>
+            <ol class="top3" id="top3" hidden></ol>
+            <p class="t3empty">Build today’s briefing to get your top 3.</p>
+            <h3 class="minih" data-hint="Claude and industry news picked for your work.">Worth your time</h3>
+            <ul class="list" id="newfor"><li class="sub">Shown after your briefing runs.</li></ul>
+            <h3 class="minih" data-hint="Short suggestions that came with the briefing.">Tips</h3>
+            <ul class="list" id="tips"><li class="sub">Shown after your briefing runs.</li></ul>
+          </div>
+        </section>
+      </div>
+    </div>
+  </section>
 
-      function dueLabel(due, today) {
-        if (!due) return '';
-        const days = Math.round((dateOf(due) - dateOf(today)) / 86400000);
-        if (days < 0) return `<span class="over">${-days} day${days === -1 ? '' : 's'} overdue</span>`;
-        if (days === 0) return '<span class="soon">due today</span>';
-        if (days === 1) return '<span class="soon">due tomorrow</span>';
-        return `due ${esc(fmtDay(due))}`;
+  
+  <section class="view pg pg-reports" id="v-reports" aria-label="Reports" hidden>
+    <section class="wv wl" id="wl" aria-label="Your week as a log room" hidden>
+      <div class="wv-stage" id="wl-stage">
+        <div class="wv-world" id="wl-world">
+          <canvas id="wl-cv" width="480" height="270" tabindex="0" aria-label="Your week as the night watch's log room. Arrow keys move between lanterns, stamps, the bell and the chart, Enter opens one. Everything is also listed beside it."></canvas>
+          <div class="wv-tip" id="wl-tip" role="status" aria-live="polite"></div>
+          <div class="wv-coach" id="wl-coach" hidden><div><b>Your week, as the night watch’s log room</b><p>Each lantern is a night, Monday first: gold when its report is saved, amber when the shift ended and the report waits, and tonight’s flame grows as you finish tasks (one done at 3 AM still flies into tonight’s lantern). The logbook shows the night you pick: finished work as stamps, the three close questions on the right page. Ring the bell to save and copy for Slack. The chart table is this week’s review; the shelf keeps past weeks.</p><button type="button" class="btn primary small" id="wl-coachok">Got it</button></div></div>
+        </div>
+      </div>
+      <aside class="wv-side p">
+        <div class="wm-ctl"><button type="button" class="btn small primary" id="wl-close">Close the shift</button><button type="button" class="btn small" id="wl-week">This week’s review</button></div>
+        <div class="wv-drawer" id="wl-drawer" aria-live="polite"><span class="wv-k">Your week</span><h2>Click a lantern, a stamp or the chart</h2><p>Lanterns are this week’s nights: gold saved, amber with a tag waiting to be saved, tonight’s flame grows with each finished task. The moon under a saved lantern is how the night went (dashboard only, never in the report or AI).</p><p>The logbook is the night you picked: stamps are finished tasks, meetings and learning; the lines on the right page are the close questions. The bell saves and copies for Slack.</p></div>
+        <div class="wv-tools"><button type="button" class="btn small" id="wl-sound" aria-pressed="false">Sound off</button></div>
+        <details class="wv-all"><summary>Everything in the room</summary><ul id="wl-list"></ul></details>
+      </aside>
+    </section>
+    <div class="rp-bar">
+      <div class="tk-views" role="group" aria-label="Report type" id="rp-kind"></div>
+      <div class="rp-nights" id="rp-strip" aria-label="This week’s shifts"></div>
+      <input type="search" class="field" id="rp-search" placeholder="Search reports" aria-label="Search reports" autocomplete="off">
+    </div>
+    <section class="p scroll rp-list" aria-label="Your reports"><div id="rp-items"></div></section>
+    <section class="p scroll rp-ed" id="rp-ed" aria-label="Report"></section>
+    <section class="p scroll rp-side" aria-label="What goes into the report">
+      <div id="rp-in"></div>
+      <div class="rp-blk" id="rp-jblk">
+        <h3><label for="journal" id="rp-j-l">Anything to add?</label><em>goes into the summary</em></h3>
+        <textarea id="journal" class="rp-j" placeholder="Blockers, wins, what would make next shift easier."></textarea>
+      </div>
+      <div id="rp-in2"></div>
+      <div class="rp-blk"><h3>Weekly recap</h3><div class="rp-wk" id="rp-wk"></div></div>
+      <p class="rp-foot">Your data: <button type="button" id="exp">Export</button> · <button type="button" id="imp">Import a file</button> · <button type="button" id="bk" aria-expanded="false" aria-controls="bk-box">Backups</button></p>
+      <div id="bk-box" class="bk-box" hidden></div>
+      <input type="file" id="imp-file" accept=".json,application/json" hidden>
+      <div class="status" id="exp-status" role="status" aria-live="polite"></div>
+      <div id="exp-box" hidden>
+        <label for="exp-out" class="fieldlabel">Your data as text. Select all and copy it into a file named command-center-data.json.</label>
+        <textarea id="exp-out" readonly style="min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:12px"></textarea>
+      </div>
+    </section>
+  </section>
+
+  
+  <section class="view pg pg-claude" id="v-claude" aria-label="News" hidden>
+    <section class="wv ws" id="ws" aria-label="News as a street corner" hidden>
+      <div class="wv-stage" id="ws-stage">
+        <div class="wv-world" id="ws-world">
+          <canvas id="ws-cv" width="480" height="270" tabindex="0" aria-label="News as a night street corner. Arrow keys move between papers, posters, tools and headlines, Enter opens one. Everything is also listed beside it."></canvas>
+          <div class="wv-tip" id="ws-tip" role="status" aria-live="polite"></div>
+          <div class="ws-ticker" id="ws-ticker" aria-hidden="true" hidden></div>
+          <div class="wv-coach" id="ws-coach" hidden><div><b>News, as a night street corner</b><p>The newsstand sells Claude news: one rack per group, a gold band on what is new, a red ribbon on For you, and the TV plays the videos. The cinema shows your course (lit frames are watched; the posters are where to start next), and the chalkboard has the lessons. The billboard runs Industry headlines, red when urgent. The tool shed holds the Toolbox on the pegboard and Other AI on the shelf, tagged by color. Drag anything into the try basket to try it later.</p><button type="button" class="btn primary small" id="ws-coachok">Got it</button></div></div>
+        </div>
+      </div>
+      <aside class="wv-side p">
+        <div class="wm-ctl"><button type="button" class="btn small primary" id="ws-foryou">What’s new for me</button><button type="button" class="btn small" id="ws-try">My try list</button></div>
+        <div class="wv-drawer" id="ws-drawer" aria-live="polite"><span class="wv-k">News</span><h2>Click a paper, a poster, a tool or the billboard</h2><p>Papers are Claude news, one rack per group: a gold band is new since you last looked, a red ribbon is For you, a blue mark is on your try list, folded with a check is tried. The cinema is the course, the chalkboard the lessons, the billboard Industry, and the shed holds Claude add-ons (pegboard) and other AI tools (shelf): green Using, gold Recommended, blue Worth a try, grey Skip for now.</p></div>
+        <div class="wv-tools"><button type="button" class="btn small" id="ws-sound" aria-pressed="false">Sound off</button></div>
+        <details class="wv-all"><summary>Everything on the street</summary><ul id="ws-list"></ul></details>
+      </aside>
+    </section>
+    <div class="cw-bar">
+      <div class="tk-views" role="group" aria-label="Show" id="cw-views"></div>
+      <input type="search" class="field" id="cw-q" placeholder="Search news" aria-label="Search news" autocomplete="off">
+    </div>
+    <section class="p scroll cw-list" aria-label="Claude news"><div id="cw-items"></div></section>
+    <section class="p scroll cw-ed" id="cw-detail" aria-label="Item"></section>
+    <section class="p scroll cw-side" aria-label="Try list and sources" id="cw-side"></section>
+  </section>
+
+  
+  <section class="view pg pg-growth" id="v-growth" aria-label="Growth" hidden>
+    <div class="gr-bar"><span class="gr-lab">Closest unlocks</span><div class="gr-tiles" id="gr-tiles"></div></div>
+    <section class="p heroCard gr-hero" aria-labelledby="c-h">
+      <div class="stage" id="s-mini"></div>
+      <div class="heroMeta">
+        <div class="heroName"><b id="c-h">Maya</b><span>Level <span id="m-lv"></span></span></div>
+        <div class="heroTitle" id="m-title"></div>
+        <div class="gearRow" id="m-gear"></div>
+        <div class="seg" role="group" aria-label="Preview gear" id="preview">
+          <button type="button" data-p="now" aria-pressed="true">Now</button>
+          <button type="button" data-p="goal" aria-pressed="false">Level 15 goal</button>
+          <button type="button" data-p="myth" aria-pressed="false">Mythic</button>
+        </div>
+        <div class="railFoot" id="rail-foot"></div>
+      </div>
+    </section>
+    <div class="pcol">
+      <section class="p gr-level" aria-labelledby="lv-h">
+        <h2 id="lv-h"><span data-hint="XP comes from monday tasks marked Done (20, 50 or 100 each by size), certifications (150) and learning time.">Level</span> <span id="g-lv"></span> <em id="g-xp"></em></h2>
+        <div class="xpbar big" aria-hidden="true"><i id="g-bar"></i></div>
+        <p class="sub" id="g-next"></p>
+        <h3 class="minih" data-hint="Tasks marked Done in monday on each of the last 7 nights.">Tasks finished, last 7 nights</h3>
+        <div class="week" id="week" role="img"></div>
+        <h3 class="minih"><span data-hint="XP by skill this month, next to last month.">This month vs last</span> <em class="gm-note">XP by skill</em></h3>
+        <div class="gm" id="gmonth"></div>
+      </section>
+    <section class="p gr-skills" aria-labelledby="sk-h">
+      <h2 id="sk-h"><span data-hint="Skills are guessed from the names of tasks you finish. Each skill level unlocks gear for your character.">Skills and gear</span> <em>closest next gear first</em></h2>
+      <div class="scroll" id="skills" style="margin-top:6px"></div>
+    </section>
+    </div>
+    <div class="pcol">
+      <section class="p gr-certs" aria-labelledby="ln-h">
+        <h2 id="ln-h"><span data-hint="From the Digital Marketing Certifications board in monday.">Certifications</span> <em id="ln-count"></em></h2>
+        <p class="sub">From the Digital Marketing Certifications board, 150 XP each. The ones that unlock gear soonest come first.</p>
+        <div class="scroll" id="certs" style="margin-top:6px"></div>
+      </section>
+      <section class="p gr-log" aria-labelledby="ll-h">
+        <h2 id="ll-h"><span data-hint="Time you spend learning: lessons, courses, new tools. Logged here, 1 XP per 2 minutes.">Learning log</span> <em>1 XP per 2 minutes</em></h2>
+        <form class="add" id="learnform">
+          <label for="l-topic" class="sr">What did you learn?</label>
+          <input type="text" id="l-topic" placeholder="What did you learn?" autocomplete="off">
+          <label for="l-min" class="sr">Minutes spent</label>
+          <input type="number" id="l-min" min="5" max="480" step="5" value="30" title="Minutes spent">
+          <button type="submit" class="btn">Log it</button>
+        </form>
+        <div class="lgoal" id="lgoal"></div>
+        <div class="lstat" id="lstat"></div>
+        <div class="scroll" id="llist" style="margin-top:8px"></div>
+      </section>
+    </div>
+  </section>
+
+  
+  <section class="view pg pg-tasks" id="v-tasks" aria-label="Tasks" hidden>
+    <section class="wv wt" id="wt" aria-label="Tasks as a workshop" hidden>
+      <div class="wv-stage" id="wt-stage">
+        <div class="wv-world" id="wt-world">
+          <canvas id="wt-cv" width="480" height="270" tabindex="0" aria-label="Your tasks as a workshop. Arrow keys move between things, Enter opens one, Z zooms, Escape zooms out. The same things are listed beside it."></canvas>
+          <div class="wv-room" id="wt-room" aria-hidden="true"></div>
+          <div class="wv-tip" id="wt-tip" role="status" aria-live="polite"></div>
+          <button type="button" class="btn small wv-zoomout" id="wt-zoomout">Whole floor</button>
+          <div class="wv-coach" id="wt-coach" hidden><div><b>Your tasks as a workshop</b><p>Every crate is a task: its color is the type, its size is the work. Late ones glow, old ones gather dust, and the cat sleeps on the oldest. Shelves are your nights (or types, or clients), and Tonight sags when it holds more than your night has time for. The dock is what you wait on, the scanner is review, the belt is ongoing work, and done leaves on the truck. Drag crates around, or click one and use Move to. Your plan only: monday is never changed.</p><button type="button" class="btn primary small" id="wt-coachok">Got it</button></div></div>
+        </div>
+      </div>
+      <aside class="wv-side p">
+        <div class="wt-ctl"><div class="seg wt-group" id="wt-group" role="group" aria-label="Shelves by"><button type="button" data-g="when">When</button><button type="button" data-g="type">Type</button><button type="button" data-g="client">Client</button></div>
+          <input type="search" id="wt-find" class="wt-find" placeholder="Find a task" aria-label="Find a task: lights up matching crates" autocomplete="off"></div>
+        <div class="wv-drawer" id="wt-drawer" aria-live="polite"><span class="wv-k">The workshop</span><h2>Click any crate or area</h2><p>Color is the task type, size is the work. Tape on top is the checklist, a slip is your note, a red flag is pinned. A phone on the dock means it is time to nudge.</p></div>
+        <div class="wt-legend" id="wt-legend" role="group" aria-label="Light up a type"></div>
+        <div class="wv-tools"><button type="button" class="btn small" id="wt-sound" aria-pressed="false">Sound off</button></div>
+        <details class="wv-all"><summary>Everything in the workshop</summary><ul id="wt-list"></ul></details>
+      </aside>
+    </section>
+    <section class="p tk-list" aria-label="Task list">
+      <div class="tk-bar">
+        <div class="tk-views" role="group" aria-label="Show" id="tk-views"></div>
+        <div class="tk-q"><input type="search" id="tk-q" placeholder="Search tasks, clients, notes" aria-label="Search tasks" autocomplete="off"><kbd>/</kbd></div>
+        <div class="seg" role="group" aria-label="Group by" id="tk-group"></div>
+        <button type="button" class="btn primary" id="tk-new">+ New task</button>
+      </div>
+      <div class="tk-chips tk-types" role="group" aria-label="Task type" id="tk-types"></div>
+      <div class="tk-chips" role="group" aria-label="Quick filters" id="tk-chips"></div>
+      <div class="scroll" id="tk-rows" role="listbox" aria-label="Tasks"></div>
+    </section>
+    <section class="p tk-d scroll" aria-label="Task details" aria-live="polite" id="tk-detail"></section>
+  </section>
+
+  
+  <section class="view pg pg-clients" id="v-clients" aria-label="Clients" hidden>
+    <section class="wv wc" id="wc" aria-label="Clients as a street" hidden>
+      <div class="wv-stage" id="wc-stage">
+        <div class="wv-world wc-world" id="wc-world">
+          <canvas id="wc-cv" width="480" height="270" tabindex="0" aria-label="Your clients as a night street. Arrow keys move between buildings, Enter opens one, Z zooms, Escape zooms out. The same clients are listed beside it."></canvas>
+          <div class="wv-tip" id="wc-tip" role="status" aria-live="polite"></div>
+          <button type="button" class="btn small wv-zoomout" id="wc-zoomout">Whole street</button>
+          <div class="wc-mini" id="wc-mini" aria-hidden="true"><span class="vp" id="wc-vp"></span></div>
+          <div class="wv-coach" id="wc-coach" hidden><div><b>Your clients as a street</b><p>Every client is a building: the taller, the more open work. Red windows are overdue, amber due soon, boxes at the door wait on the client, a clipboard is review, flowers are work done this month. Priority clients have a roof light (green fine, blue watch, red needs you), and each site problem shows: a storm cloud for a sessions drop, chimney smoke for a slow site, a camera for missing tracking, sparks for a Clarity alert. A car out front means a meeting tonight. Drag the street to move along it, and drag yourself to a door to work on that client next.</p><button type="button" class="btn primary small" id="wc-coachok">Got it</button></div></div>
+        </div>
+      </div>
+      <aside class="wv-side p">
+        <div class="wt-ctl"><div class="seg wt-group" id="wc-mode" role="group" aria-label="Windows show"><button type="button" data-m="work">Work</button><button type="button" data-m="health">Site health</button><button type="button" data-m="time">Time</button></div>
+          <input type="search" id="wc-find" class="wt-find" placeholder="Find a client" aria-label="Find a client: the street moves to it" autocomplete="off"></div>
+        <div class="wv-drawer" id="wc-drawer" aria-live="polite"><span class="wv-k">The street</span><h2>Click any building</h2><p>Needs you first, then Waiting on them, then Active; quiet clients in the back row. You stand at the door of the client your Up next belongs to.</p></div>
+        <div class="wv-tools"><button type="button" class="btn small" id="wc-sound" aria-pressed="false">Sound off</button></div>
+        <details class="wv-all"><summary>Every client on the street</summary><ul id="wc-list"></ul></details>
+      </aside>
+    </section>
+    <div class="cl-bar">
+      <div class="tk-views" role="group" aria-label="Which clients" id="cl-views"></div>
+      <input type="search" id="cl-q" class="field" placeholder="Find a client or another name" aria-label="Find a client" autocomplete="off">
+    </div>
+    <section class="p scroll" aria-label="Client list" id="cl-listp"><div id="cl-list"></div></section>
+    <section class="p scroll" aria-label="Client details" id="cl-detail"></section>
+    <section class="p scroll" aria-label="About this client" id="cl-about"></section>
+    <datalist id="cl-names"></datalist>
+  </section>
+
+  
+  <section class="view pg pg-people" id="v-people" aria-label="People" hidden>
+    <section class="wv wp" id="wp" aria-label="People as a building across time zones" hidden>
+      <div class="wv-stage" id="wp-stage">
+        <div class="wv-world" id="wp-world">
+          <canvas id="wp-cv" width="480" height="270" tabindex="0" aria-label="Your teammates in one building across time zones. Arrow keys move between people, Enter opens one, Z zooms, Escape zooms out. Everyone is also listed beside it."></canvas>
+          <div class="wv-tip" id="wp-tip" role="status" aria-live="polite"></div>
+          <button type="button" class="btn small wv-zoomout" id="wp-zoomout">Whole world</button>
+          <div class="wv-coach" id="wp-coach" hidden><div><b>Your team, around the world</b><p>Each column is a time zone with its own sky, each floor a team. Lit rooms are people working now (their usual hours, 9 to 6 unless you set them), a mug means they start within 2 hours, a bed means they are off. Paper planes fly to you from people waiting on your reply, a string runs to people you wait on and rings when it is time to nudge, and the meeting room lights up an hour before. Move the shift slider to see who is awake at any hour of your night.</p><button type="button" class="btn primary small" id="wp-coachok">Got it</button></div></div>
+        </div>
+      </div>
+      <aside class="wv-side p">
+        <div class="wt-ctl">
+          <div class="wp-time"><label for="wp-t">Your shift</label><input type="range" id="wp-t" min="0" max="540" step="5" value="0"><b id="wp-clock">9:00 PM</b></div>
+          <div class="wv-tools"><button type="button" class="btn small" id="wp-play" aria-pressed="false">Play the shift</button><button type="button" class="btn small" id="wp-nowbtn">Now</button><button type="button" class="btn small" id="wp-sound" aria-pressed="false">Sound off</button></div>
+          <div class="seg wt-group" id="wp-show" role="group" aria-label="Show"><button type="button" data-s="all" aria-pressed="true">Everyone</button><button type="button" data-s="you" aria-pressed="false">Between you</button></div>
+          <input type="search" id="wp-find" class="wt-find" placeholder="Find a person" aria-label="Find a person: lights them up" autocomplete="off">
+        </div>
+        <div class="wv-drawer" id="wp-drawer" aria-live="polite"><span class="wv-k">The building</span><h2>Click anyone</h2><p>Columns are time zones, west to east; floors are teams. Your room is gold. Lit room: working now. Mug: starts within 2 hours. Bed: off. Planes: waiting on your reply. String: you wait on them.</p></div>
+        <details class="wv-all"><summary>Everyone in the building</summary><ul id="wp-list"></ul></details>
+      </aside>
+    </section>
+    <div class="pj-bar">
+      <div class="tk-views" role="group" aria-label="Show" id="pp-views"></div>
+      <button type="button" class="btn nt-sm" id="pp-add">+ People</button>
+      <input type="search" class="field" id="pp-q" placeholder="Search people" aria-label="Search people" autocomplete="off">
+    </div>
+    <section class="p scroll pp-list" aria-label="People"><div id="pp-items"></div></section>
+    <section class="p scroll pp-ed" id="pp-detail" aria-label="Person"></section>
+    <section class="p scroll pp-side" id="pp-side" aria-label="How they like to work"></section>
+  </section>
+
+  
+  <section class="view pg pg-replies" id="v-replies" aria-label="Replies" hidden>
+    <section class="wv wr" id="wr" aria-label="Replies as a post office" hidden>
+      <div class="wv-stage" id="wr-stage">
+        <div class="wv-world" id="wr-world">
+          <canvas id="wr-cv" width="480" height="270" tabindex="0" aria-label="Replies as a post office. Arrow keys move between people and letters, Enter opens one, N opens the next in line. Everything is also listed beside it."></canvas>
+          <div class="wv-tip" id="wr-tip" role="status" aria-live="polite"></div>
+          <div class="wv-coach" id="wr-coach" hidden><div><b>Replies, as a night post office</b><p>Everyone waiting on your Slack reply is in line at your window, oldest at the front, and the longer they wait the more tired they get. A sun means they are working now, a moon that they are off, a calendar that you meet them soon. Click someone to read the message and draft a reply, then press I replied after answering in Slack; drag them to the Later bench to hide it. Email drafts wait in the Outbox, and new messages arrive by tube. Nothing is ever sent from here.</p><button type="button" class="btn primary small" id="wr-coachok">Got it</button></div></div>
+        </div>
+      </div>
+      <aside class="wv-side p">
+        <div class="wt-ctl">
+          <div class="seg wt-group" id="wr-show" role="group" aria-label="Show"><button type="button" data-s="all" aria-pressed="true">All <b id="wr-n-all"></b></button><button type="button" data-s="slack" aria-pressed="false">Slack <b id="wr-n-slack"></b></button><button type="button" data-s="email" aria-pressed="false">Email <b id="wr-n-email"></b></button></div>
+          <div class="seg wt-group" id="wr-order" role="group" aria-label="Line order"><button type="button" data-o="old" aria-pressed="true">Oldest first</button><button type="button" data-o="awake" aria-pressed="false">Awake first</button></div>
+        </div>
+        <div class="wv-drawer" id="wr-drawer" aria-live="polite"><span class="wv-k">The post office</span><h2>Click anyone in line</h2><p>Oldest at the front. Speech bubble: a DM; @: a mention. Standing, tapping, sitting, asleep: how long they have waited. The Outbox holds email drafts already in Gmail, the Later bench what you hid.</p></div>
+        <div class="wv-tools"><button type="button" class="btn small" id="wr-sound" aria-pressed="false">Sound off</button></div>
+        <details class="wv-all"><summary>Everything waiting</summary><ul id="wr-list"></ul></details>
+      </aside>
+    </section>
+    <div class="pj-bar"><div class="tk-views" role="group" aria-label="Show" id="rq-views"></div></div>
+    <section class="p scroll rq-list" aria-label="Waiting on you"><div id="rq-items"></div></section>
+    <section class="p scroll rq-main" id="rq-main" aria-label="Message and your reply"></section>
+    <section class="p scroll rq-side" id="rq-side" aria-label="Who it is"></section>
+  </section>
+
+  
+  <section class="view pg pg-projects" id="v-projects" aria-label="Projects" hidden>
+    <section class="wv wj" id="wj" aria-label="Projects as a factory" hidden>
+      <div class="wv-stage" id="wj-stage">
+        <div class="wv-world" id="wj-world">
+          <canvas id="wj-cv" width="480" height="270" tabindex="0" aria-label="Your projects as a night factory. Arrow keys move between machines, Enter opens one. Everything is also listed beside it."></canvas>
+          <div class="wv-tip" id="wj-tip" role="status" aria-live="polite"></div>
+          <div class="wv-coach" id="wj-coach" hidden><div><b>Your projects, as a night factory</b><p>Live projects are running machines in front; Building has scaffolding, Starting is a blueprint, Paused is under a tarp. A red siren is an urgent problem, amber smoke a warning, steam something to watch, a green tag one you marked normal. Lamps are each project's n8n workflows, the clipboard is your next step. Pipes show what feeds what and stop when the source breaks. The board pins the top three work orders; the walls hold the health gauges, your keys and your skills.</p><button type="button" class="btn primary small" id="wj-coachok">Got it</button></div></div>
+        </div>
+      </div>
+      <aside class="wv-side p">
+        <div class="wt-ctl"><div class="seg wt-group" id="wj-show" role="group" aria-label="Show"><button type="button" data-s="all" aria-pressed="true">All</button><button type="button" data-s="needs" aria-pressed="false">Needs a look <b id="wj-n-needs"></b></button><button type="button" data-s="running" aria-pressed="false">Running</button><button type="button" data-s="paused" aria-pressed="false">Paused</button></div></div>
+        <div class="wv-drawer" id="wj-drawer" aria-live="polite"><span class="wv-k">The factory</span><h2>Click a machine</h2><p>Its problems (with This is normal), its n8n workflows over the last 7 days, the pipes in and out, its stage and your next step.</p></div>
+        <div class="wv-tools"><button type="button" class="btn small" id="wj-sound" aria-pressed="false">Sound off</button></div>
+        <details class="wv-all"><summary>Every project</summary><ul id="wj-list"></ul></details>
+      </aside>
+    </section>
+    <div class="pj-bar">
+      <div class="tk-views" role="group" aria-label="Show" id="pj-views"></div>
+      <div class="pj-tiles" id="pj-tiles" aria-label="Health at a glance"></div>
+    </div>
+    <section class="p scroll pj-list" aria-label="Your projects"><div id="projects"></div></section>
+    <section class="p scroll pj-ed" id="pj-detail" aria-label="Project"></section>
+    <section class="p scroll pj-side" aria-label="Next steps and add a project">
+      <div id="pj-next"></div>
+      <div id="pj-add-wrap">
+      <h3 class="nt-sub">Add a project <em>Claude Code, local tools</em></h3>
+      <form id="projform" class="pj-add">
+        <label for="pj-name" class="sr">Project name</label>
+        <input type="text" id="pj-name" class="field" placeholder="Project name" autocomplete="off">
+        <label for="pj-desc" class="sr">What it does</label>
+        <input type="text" id="pj-desc" class="field" placeholder="What it does" autocomplete="off">
+        <button type="submit" class="btn nt-sm primary">Add project</button>
+      </form>
+      <p class="nt-hint">For things that live only on your machine, so they show up here too.</p>
+      </div>
+    </section>
+  </section>
+
+  
+  <section class="view pg pg-month" id="v-month" aria-label="Month" hidden>
+    <section class="wv wm" id="wm" aria-label="Your week as a street" hidden>
+      <div class="wv-stage" id="wm-stage">
+        <div class="wv-world" id="wm-world">
+          <canvas id="wm-cv" width="480" height="270" tabindex="0" aria-label="Your week as a street of night houses. Arrow keys move between nights and crates, Enter opens one. Everything is also listed beside it."></canvas>
+          <div class="wv-tip" id="wm-tip" role="status" aria-live="polite"></div>
+          <div class="wv-coach" id="wm-coach" hidden><div><b>Your week, as a street of night houses</b><p>Each house is one night, Monday first. Its floors are the hours your shift has free; crates are tasks, as tall as their estimate, and warm lit rooms are meetings. When a night holds more than fits, crates pile on the roof. Overdue work waits on the Needs a day cart. Drag crates between houses (your plan only; monday keeps its dates), or press Even out the week. Tonight a gold line shows the time, finished tasks turn green and the numbers are your plan order. A red pin is a crate you moved off monday's night; a red flag is a crunch.</p><button type="button" class="btn primary small" id="wm-coachok">Got it</button></div></div>
+        </div>
+      </div>
+      <aside class="wv-side p">
+        <div class="wm-nav"><button type="button" class="btn small" id="wm-prev" aria-label="Previous week">‹</button><b id="wm-wk"></b><button type="button" class="btn small" id="wm-next" aria-label="Next week">›</button></div>
+        <div class="wm-ctl"><div class="seg wt-group" id="wm-zoom" role="group" aria-label="Zoom"><button type="button" data-z="week" aria-pressed="true">Week</button><button type="button" data-z="month" aria-pressed="false">Month</button></div><button type="button" class="btn small primary" id="wm-even">Even out the week</button></div>
+        <div class="wv-drawer" id="wm-drawer" aria-live="polite"><span class="wv-k">Your week</span><h2>Click a house or a crate</h2><p>Floors are free hours, crates are tasks as tall as their estimate, warm lit rooms are meetings. Crates on a roof mean the night is too full. A red pin means monday has another night for it; a red flag means 4 or more tasks are due that night.</p></div>
+        <div class="wv-tools"><button type="button" class="btn small" id="wm-sound" aria-pressed="false">Sound off</button></div>
+        <details class="wv-all"><summary>Everything this week</summary><ul id="wm-list"></ul></details>
+      </aside>
+    </section>
+    <div class="mo-bar"><h2 id="mo-h"></h2>
+      <div class="mo-seg" role="group" aria-label="Show"><button type="button" data-mv="week" aria-pressed="true">Week</button><button type="button" data-mv="month" aria-pressed="false">Month</button></div>
+      <div class="monav"><button type="button" class="btn" id="mo-prev" aria-label="Previous">‹</button><button type="button" class="btn" id="mo-today">This week</button><button type="button" class="btn" id="mo-next" aria-label="Next">›</button></div>
+    </div>
+    <div id="month"></div>
+    <section class="p mo-day" id="mo-day" aria-label="The night you picked" aria-live="polite"></section>
+    <div class="pcol">
+      <section class="p mo-even" id="mo-even" aria-label="Even out the week"></section>
+      <section class="p mo-tray" id="mo-tray" aria-label="Needs a day"><div class="scroll" id="mo-tray-list"></div></section>
+    </div>
+  </section>
+
+  
+  
+  <section class="view pg pg-guides" id="v-guides" aria-label="Guides" hidden>
+    <div class="pj-bar gp-bar"><div class="tk-views" role="group" aria-label="Guides by" id="gp-views"></div><input type="search" class="field gp-q" id="gp-q" placeholder="Find a guide, client or word" aria-label="Find a guide" autocomplete="off"></div>
+    <section class="p scroll gp-main" id="gp-main" aria-label="Guides"></section>
+    <aside class="p scroll gp-side" id="gp-side" aria-label="Gaps and old guides"></aside>
+  </section>
+
+  <section class="view pg pg-notes" id="v-notes" aria-label="Notes" hidden>
+    <section class="wv wn" id="wn" aria-label="Your notes as a library" hidden>
+      <div class="wv-stage" id="wn-stage">
+        <div class="wv-world" id="wn-world">
+          <canvas id="wn-cv" width="480" height="270" tabindex="0" aria-label="Your notes as a night library. Arrow keys move between books, sticky notes, issue tags and guides, Enter opens one. Everything is also listed beside it."></canvas>
+          <div class="wv-tip" id="wn-tip" role="status" aria-live="polite"></div>
+          <div class="wv-coach" id="wn-coach" hidden><div><b>Your notes, as a night library</b><p>Books on the big shelves are your notes, one shelf per client (or type of work, or age), colored by type of work. Meeting notes you have not opened wait in the tray on the desk. Every open to-do is a sticky note on the corkboard: drag it to the basket when done. Open site issues hang on the pegboard. The tall shelf by the window is Guides: your Drive files by name, and any note you drag onto it. Dusty books are 90+ days untouched; the cat sleeps on the oldest.</p><button type="button" class="btn primary small" id="wn-coachok">Got it</button></div></div>
+        </div>
+      </div>
+      <aside class="wv-side p">
+        <div class="wm-ctl"><span class="wn-by-l">Shelves by</span><div class="seg wt-group" id="wn-by" role="group" aria-label="Shelves by"><button type="button" data-b="client" aria-pressed="true">Client</button><button type="button" data-b="type" aria-pressed="false">Type</button><button type="button" data-b="date" aria-pressed="false">Last edited</button></div></div>
+        <div class="wm-ctl"><label for="wn-find" class="sr">Find in notes, to-dos, issues and guides</label><input type="search" id="wn-find" class="field" placeholder="Find: FAQ, a client, CLS…" autocomplete="off"><button type="button" class="btn small primary" id="wn-new" data-hint="Opens Classic with a new note to type in.">+ Note</button></div>
+        <div class="wv-drawer" id="wn-drawer" aria-live="polite"><span class="wv-k">Your notes</span><h2>Click a book, a sticky or a tag</h2><p>A book's color is its type of work; a red ribbon means pinned, a white label means it is linked to a task, two dots mean it came from a meeting. Sticky notes are open to-dos (red pin: the day it names has passed, gold: today, blue: from a meeting). Tags are open site issues.</p><p>Drag a book onto the Guides shelf to make it a guide, or back to the big shelves to stop.</p></div>
+        <div class="wv-tools"><button type="button" class="btn small" id="wn-sound" aria-pressed="false">Sound off</button></div>
+        <details class="wv-all"><summary>Everything in the library</summary><ul id="wn-list"></ul></details>
+      </aside>
+    </section>
+    <div class="nt-bar">
+      <div class="tk-views" role="group" aria-label="Show" id="note-views"></div>
+      <div class="nt-meets" id="note-meets" aria-label="Meetings coming up"></div>
+      <label for="note-search" class="sr">Search notes, issues and Drive</label>
+      <input type="search" id="note-search" class="field" placeholder="Search notes, issues and Drive" autocomplete="off">
+    </div>
+    <section class="p nt-list" aria-label="Your notes and issues">
+      <div class="nt-new"><button type="button" class="btn nt-sm primary" id="note-new">+ Note</button><button type="button" class="btn nt-sm" id="note-new-iss">+ Issue</button></div>
+      <div class="nt-tpls" id="note-tpl" aria-label="Start a note from">
+        <button type="button" data-t="meeting" title="From this shift's next meeting">Meeting</button>
+        <button type="button" data-t="call" title="Who, what, next steps">Client call</button>
+        <button type="button" data-t="shift" title="What I did, blockers">Shift log</button>
+      </div>
+      <div class="tk-chips" id="note-chips" aria-label="Filter issues"></div>
+      <div class="scroll"><div id="note-list"></div><div id="note-ext" style="margin-top:8px"></div></div>
+    </section>
+    <section class="p nt-ed" aria-label="Selected note" id="note-read"></section>
+    <section class="p nt-side scroll" aria-label="Quick add and related items">
+      <div id="iss-side"></div>
+      <div id="note-quick">
+        <h3 class="nt-sub">Quick add <em>note, to-do or issue</em></h3>
+        <label for="note-qa" class="sr">Quick add a note, to-do or issue</label>
+        <input type="text" class="field" id="note-qa" placeholder="issue harland /lori-manor slow LCP !high" autocomplete="off">
+        <p class="nt-hint">Press Enter. Start with <b>issue</b> for the issue log, or <b>[ ]</b> for a to-do in your Inbox note. Anything else starts a note with that title.</p>
+      </div>
+      <div id="note-linked"></div>
+      <div id="note-also"></div>
+      <h3 class="nt-sub" id="d-h">Recent docs</h3>
+      <div class="docs" id="docs"></div>
+    </section>
+  </section>
+</main>
+</div>
+<div class="cp" id="cp" hidden>
+  <div class="cp-box" role="dialog" aria-modal="true" aria-label="Command palette">
+    <div class="cp-q"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="cp-in" role="combobox" aria-expanded="true" aria-controls="cp-list" aria-autocomplete="list" aria-label="Search or type a command" placeholder="Search tasks, clients, notes, docs… or type a command" autocomplete="off" spellcheck="false"><kbd>esc</kbd></div>
+    <div class="cp-parse" id="cp-parse" hidden></div>
+    <div class="cp-list" id="cp-list" role="listbox" aria-label="Results"></div>
+    <div class="cp-foot"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>↵</kbd> open</span><span><kbd>⌘</kbd><kbd>↵</kbd> open in monday</span><span><kbd>→</kbd> more actions</span><span><kbd>+</kbd> new task</span><span><kbd>?</kbd> all keys</span></div>
+  </div>
+  <div class="cp-sub" id="cp-sub" role="menu" hidden></div>
+</div>
+<div class="ks" id="ks" hidden>
+  <div class="ks-box" role="dialog" aria-modal="true" aria-labelledby="ks-h">
+    <h2 id="ks-h">Keyboard shortcuts <a class="btn" href="#" target="_blank" rel="noopener">Nightdesk guide ↗</a> <button type="button" class="btn" id="ks-close">Close</button></h2>
+    <div class="ks-cols">
+      <div><h3>Anywhere</h3>
+        <div class="ks-row"><span>Command palette</span><span><kbd>⌘</kbd><kbd>K</kbd></span></div>
+        <div class="ks-row"><span>New task, in plain words</span><span><kbd>N</kbd></span></div>
+        <div class="ks-row"><span>New note</span><span><kbd>⇧</kbd><kbd>N</kbd></span></div>
+        <div class="ks-row"><span>Plan my shift</span><span><kbd>⇧</kbd><kbd>P</kbd></span></div>
+        <div class="ks-row"><span>Sync now</span><span><kbd>⇧</kbd><kbd>S</kbd></span></div>
+        <div class="ks-row"><span>Undo last change</span><span><kbd>⌘</kbd><kbd>Z</kbd></span></div>
+        <div class="ks-row"><span>This list</span><span><kbd>?</kbd></span></div>
+      </div>
+      <div><h3>Go to</h3>
+        <div class="ks-row"><span>Today</span><span><kbd>G</kbd><kbd>D</kbd></span></div>
+        <div class="ks-row"><span>Replies</span><span><kbd>G</kbd><kbd>Y</kbd></span></div>
+        <div class="ks-row"><span>Month</span><span><kbd>G</kbd><kbd>M</kbd></span></div>
+        <div class="ks-row"><span>Tasks</span><span><kbd>G</kbd><kbd>T</kbd></span></div>
+        <div class="ks-row"><span>Guides</span><span><kbd>G</kbd><kbd>U</kbd></span></div>
+        <div class="ks-row"><span>Clients</span><span><kbd>G</kbd><kbd>C</kbd></span></div>
+        <div class="ks-row"><span>Projects</span><span><kbd>G</kbd><kbd>P</kbd></span></div>
+        <div class="ks-row"><span>People (workmates)</span><span><kbd>G</kbd><kbd>W</kbd></span></div>
+        <div class="ks-row"><span>Notes</span><span><kbd>G</kbd><kbd>N</kbd></span></div>
+        <div class="ks-row"><span>Reports</span><span><kbd>G</kbd><kbd>R</kbd></span></div>
+        <div class="ks-row"><span>News</span><span><kbd>G</kbd><kbd>A</kbd></span></div>
+        <div class="ks-row"><span>Growth</span><span><kbd>G</kbd><kbd>G</kbd></span></div>
+      </div>
+      <div><h3>Tasks page</h3>
+        <div class="ks-row"><span>Search the list</span><span><kbd>/</kbd></span></div>
+        <div class="ks-row"><span>Next, previous</span><span><kbd>J</kbd><kbd>K</kbd></span></div>
+        <div class="ks-row"><span>Pin</span><span><kbd>P</kbd></span></div>
+        <div class="ks-row"><span>Snooze to tomorrow</span><span><kbd>S</kbd></span></div>
+        <div class="ks-row"><span>Add to shift plan</span><span><kbd>A</kbd></span></div>
+        <div class="ks-row"><span>Priority, or clear it</span><span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>0</kbd></span></div>
+        <div class="ks-row"><span>Open in monday</span><span><kbd>O</kbd></span></div>
+      </div>
+    </div>
+    <p class="ks-note">Letters do nothing while you type in a box. ⌘Z undoes changes made in the dashboard; monday, Gmail and your calendar are never changed.</p>
+  </div>
+</div>
+<div class="pl-dlg" id="pl-dlg" hidden>
+  <div class="pl-box" role="dialog" aria-modal="true" aria-labelledby="pl-h">
+    <header>
+      <h2 id="pl-h">Plan my day</h2>
+      <div class="pl-set" aria-label="Workday">
+        <label>Start <input type="time" id="pl-start-t"></label>
+        <label>End <input type="time" id="pl-end-t"></label>
+        <label>Break <input type="time" id="pl-lunch-t"></label>
+        <label class="sr" for="pl-lunch-m">Break length</label><select id="pl-lunch-m"><option value="0">No break</option><option value="30">30m</option><option value="45">45m</option><option value="60">1h</option></select>
+      </div>
+    </header>
+    <div class="pl-cols">
+      <section class="pl-col" id="pl-sug" aria-label="Suggestions"></section>
+      <section class="pl-col" id="pl-day" aria-label="Your day, in order"></section>
+      <section class="pl-col" aria-label="Day at a glance"><h3>Day at a glance</h3><div id="pl-glance"></div></section>
+    </div>
+    <div class="pl-foot"><small>Estimates start from task size (small 30m, medium 1h, large 2h) and remember your changes. Nothing is written to monday or your calendar.</small><button type="button" class="btn" id="pl-cancel">Cancel</button><button type="button" class="btn primary" id="pl-start">Start my day</button></div>
+  </div>
+</div>
+<div class="pl-dlg" id="bn-dlg" hidden>
+  <div class="pl-box bn-box" role="dialog" aria-modal="true" aria-labelledby="bn-h">
+    <header class="bn-head"><h2 id="bn-h">Clear 5</h2><span id="bn-prog"></span><button type="button" class="btn small ghost" id="bn-close">Close</button></header>
+    <div id="bn-card"></div>
+    <p class="nt-hint">monday stays the only place tasks change: open the item, update it there, then tell the dashboard what you did. Items you looked at wait 7 days before they come back.</p>
+  </div>
+</div>
+<div class="tk-dlg" id="tk-dlg" hidden>
+  <form id="tk-form" role="dialog" aria-modal="true" aria-labelledby="tk-dlg-h">
+    <h2 id="tk-dlg-h">New task</h2>
+    <input type="text" id="tk-f-title" class="field tk-big" placeholder="What needs doing?" aria-label="Task" autocomplete="off" required>
+    <div class="tk-grid">
+      <label>Client<input type="text" id="tk-f-client" class="field" list="tk-clients" autocomplete="off"></label>
+      <label>Due<input type="date" id="tk-f-due" class="field"></label>
+      <label>Priority<select id="tk-f-pri"><option value="">None</option><option value="P1">P1, must do</option><option value="P2">P2</option><option value="P3">P3</option></select></label>
+      <label>Size<select id="tk-f-size"><option value="S">Small, 20 XP</option><option value="M" selected>Medium, 50 XP</option><option value="L">Large, 100 XP</option></select></label>
+      <label>Kind<select id="tk-f-kind"><option value="task">Task</option><option value="commitment">Promise I made</option><option value="reply">Reply needed</option><option value="review">Review</option><option value="fyi">FYI</option></select></label>
+      <label>Where it came from<input type="text" id="tk-f-source" class="field" placeholder="Call, Slack, email…" autocomplete="off"></label>
+    </div>
+    <datalist id="tk-clients"></datalist>
+    <div class="tk-foot"><small>For work monday doesn’t have yet. Lives in your dashboard and earns XP when you tick it.</small><button type="button" class="btn" id="tk-f-cancel">Cancel</button><button type="submit" class="btn primary">Add task</button></div>
+  </form>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="command-center.js"></script>
+<script type="text/x-hero-module" id="hero-module">
+import * as THREE from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+const RARITY = ["#a3abc2", "#5fd068", "#4f9dff", "#b46bff", "#ffb547", "#ff4f7a"].map((color) => ({ color }));
+const state = { tiers: { armor: 1, weapon: 1, helm: 1, shield: 1, boots: 1, cape: 1, hands: 1, tome: 1 } };
+try {
+  let backdrop = function() {
+    const c = document.createElement("canvas");
+    c.width = 16;
+    c.height = 256;
+    const g = c.getContext("2d"), grad = g.createLinearGradient(0, 0, 0, 256);
+    grad.addColorStop(0, "#0f1024");
+    grad.addColorStop(0.55, "#1c1f45");
+    grad.addColorStop(1, "#121320");
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 16, 256);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }, mesh = function(geo, mat, x = 0, y = 0, z = 0, parent) {
+    const n = new THREE.Mesh(geo, mat);
+    n.position.set(x, y, z);
+    n.castShadow = true;
+    n.receiveShadow = true;
+    if (parent) parent.add(n);
+    return n;
+  }, extrude = function(points, depth, bevel = 0.02) {
+    const sh = new THREE.Shape();
+    points.forEach((p, i) => i ? sh.lineTo(p[0], p[1]) : sh.moveTo(p[0], p[1]));
+    sh.closePath();
+    const g = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, curveSegments: 12 });
+    g.translate(0, 0, -depth / 2);
+    return g;
+  }, clearGroup = function(g) {
+    while (g.children.length) {
+      const c = g.children.pop();
+      c.traverse((o) => {
+        if (o.geometry) o.geometry.dispose();
+        if (o.material && o.material !== SKIN_REF) o.material.dispose();
+      });
+    }
+  }, arm = function(side) {
+    const a = new THREE.Group();
+    a.position.set(0.56 * side, 1.62, 0);
+    body.add(a);
+    mesh(cap(0.12, 0.34), SKIN, 0, -0.26, 0, a);
+    const fore = new THREE.Group();
+    fore.position.y = -0.5;
+    a.add(fore);
+    mesh(cap(0.11, 0.3), SKIN, 0, -0.18, 0, fore);
+    const hand = new THREE.Group();
+    hand.position.y = -0.42;
+    fore.add(hand);
+    mesh(sph(0.12, 14, 12), SKIN, 0, 0, 0, hand);
+    return { a, fore, hand };
+  }, runeTexture = function() {
+    const c = document.createElement("canvas");
+    c.width = c.height = 512;
+    const g = c.getContext("2d");
+    g.translate(256, 256);
+    g.strokeStyle = "rgba(255,255,255,0.85)";
+    g.lineWidth = 3;
+    for (let i = 0; i < 24; i++) {
+      g.save();
+      g.rotate(i / 24 * Math.PI * 2);
+      g.translate(0, -186);
+      const k = i % 4;
+      g.beginPath();
+      if (k === 0) {
+        g.moveTo(-8, -10);
+        g.lineTo(8, 10);
+        g.moveTo(8, -10);
+        g.lineTo(-8, 10);
+      } else if (k === 1) {
+        g.arc(0, 0, 9, 0, Math.PI * 2);
+        g.moveTo(0, -14);
+        g.lineTo(0, 14);
+      } else if (k === 2) {
+        g.moveTo(-10, 8);
+        g.lineTo(0, -10);
+        g.lineTo(10, 8);
+        g.closePath();
+      } else {
+        g.moveTo(-9, -9);
+        g.lineTo(9, -9);
+        g.lineTo(-9, 9);
+        g.lineTo(9, 9);
       }
-
-      function rows(list, today, extra) {
-        if (!list.length) return '<p class="meta">Nothing here.</p>';
-        return list.map((t) => `<div class="task">
-            <span class="bar-sk" style="background:${SKILL_COLOR[t.skill] ?? SKILL_COLOR.GEN}"></span>
-            <div><div class="name">${esc(t.name)}</div><small>${[esc(t.status), dueLabel(t.due, today), extra ? extra(t) : ''].filter(Boolean).join(' · ')}</small></div>
-            ${t.size ? `<span class="xp">+${XP_BY_SIZE[t.size]} ${esc(SKILLS[t.skill] ?? '')}</span>` : '<span></span>'}
-          </div>`).join('');
+      g.stroke();
+      g.restore();
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }, buildArmor = function(t) {
+    const g = slot.armor;
+    clearGroup(g);
+    const P = [
+      { body: "#5b6b9a", trim: "#3c4566", m: 0, r: 0.85 },
+      // cloth tunic
+      { body: "#8a5a36", trim: "#5a3a22", m: 0, r: 0.7 },
+      // ranger leathers
+      { body: "#c3cad8", trim: "#7c8496", m: 0.75, r: 0.35 },
+      // knight plate
+      { body: "#6d4fa8", trim: "#d9b45a", m: 0.6, r: 0.35 },
+      // vanguard mail
+      { body: "#e7c05a", trim: "#fff1c2", m: 0.85, r: 0.25 },
+      // sovereign plate
+      { body: "#cdd2ea", trim: "#ff4f7a", m: 0.55, r: 0.38 }
+      // celestial aegis
+    ][t - 1];
+    const bm = M(P.body, { m: P.m, r: P.r }), tm = M(P.trim, { m: Math.max(P.m, 0.4), r: 0.3 });
+    const torso = mesh(new THREE.LatheGeometry([[0, 0], [0.34, 0.02], [0.4, 0.18], [0.45, 0.46], [0.47, 0.66], [0.4, 0.78], [0.16, 0.84], [0, 0.84]].map((p) => new THREE.Vector2(p[0], p[1])), 28), bm, 0, 0.92, 0, g);
+    torso.scale.z = 0.82;
+    mesh(cyl(0.43, 0.41, 0.12, 28), tm, 0, 0.98, 0, g).scale.z = 0.84;
+    mesh(new THREE.BoxGeometry(0.12, 0.1, 0.05), M("#d9b45a", { m: 0.8, r: 0.3 }), 0, 0.98, 0.36, g);
+    if (t >= 2) {
+      [-1, 1].forEach((s) => {
+        const strap = mesh(new THREE.BoxGeometry(0.07, 0.62, 0.04), tm, 0.16 * s, 1.36, 0.34, g);
+        strap.rotation.z = 0.32 * s;
+      });
+    }
+    if (t >= 3) {
+      const plate = mesh(extrude([[-0.3, 0.25], [0.3, 0.25], [0.24, -0.18], [0, -0.3], [-0.24, -0.18]], 0.05, 0.02), bm, 0, 1.4, 0.34, g);
+    }
+    if (t >= 2) {
+      [-1, 1].forEach((s) => {
+        const pad = mesh(new THREE.SphereGeometry(t >= 4 ? 0.26 : 0.22, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), t >= 3 ? bm : tm, 0.55 * s, 1.66, 0, g);
+        pad.scale.set(1.1, 0.9, 1);
+        pad.rotation.z = -0.25 * s;
+        if (t >= 4) mesh(new THREE.TorusGeometry(0.235, 0.02, 6, 24), tm, 0.55 * s, 1.63, 0, g).rotation.x = Math.PI / 2;
+      });
+    }
+    if (t >= 3) {
+      const gem = mesh(new THREE.OctahedronGeometry(0.075), glow(t >= 6 ? "#ff4f7a" : t >= 5 ? "#ffb547" : t >= 4 ? "#b46bff" : "#4f9dff", 2.4), 0, 1.42, 0.41, g);
+      gem.userData.spin = true;
+    }
+    if (t >= 6) {
+      [-1, 1].forEach((s) => {
+        const wing = mesh(extrude([[0, 0], [0.5, 0.25], [0.75, 0.7], [0.3, 0.45], [0.05, 0.3]], 0.03, 0.01), M("#ffc2d1", { e: "#ff4f7a", ei: 0.9, r: 0.4 }), 0.25 * s, 1.55, -0.38, g);
+        wing.scale.x = s;
+        wing.rotation.y = -0.4 * s;
+        wing.userData.float = s;
+      });
+    }
+    mesh(cyl(0.42, 0.47, 0.22, 28, 1), t >= 3 ? tm : bm, 0, 0.83, 0, g).scale.z = 0.84;
+    ringMat.color.set(RC(t));
+    ringMat.emissive.set(RC(t));
+  }, buildHelm = function(t) {
+    const g = slot.helm;
+    clearGroup(g);
+    hair.visible = t <= 1;
+    if (t === 1) return;
+    const col = ["", "#7a5236", "#c3cad8", "#6d4fa8", "#e7c05a", "#f5f2ff"][t - 1];
+    const hm = M(col, { m: t >= 3 ? 0.8 : 0, r: t >= 3 ? 0.3 : 0.8 });
+    if (t === 2) {
+      const hood = mesh(new THREE.SphereGeometry(0.6, 26, 18, Math.PI * 0.95, Math.PI * 1.1, 0, Math.PI * 0.68), M(col, { r: 0.8, side: THREE.DoubleSide }), 0, 0.02, -0.03, g);
+      hood.scale.set(1.02, 1.02, 1.05);
+      const tip = mesh(new THREE.ConeGeometry(0.2, 0.5, 14), hm, 0, 0.28, -0.52, g);
+      tip.rotation.x = -1.2;
+      return;
+    }
+    mesh(new THREE.SphereGeometry(0.585, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.47), hm, 0, 0.03, -0.02, g);
+    const band = mesh(new THREE.TorusGeometry(0.575, 0.045, 8, 40), M(t >= 5 ? "#fff1c2" : "#8a92a6", { m: 0.85, r: 0.25 }), 0, 0.1, 0, g);
+    band.rotation.x = Math.PI / 2;
+    if (t === 3) mesh(new THREE.BoxGeometry(0.07, 0.34, 0.06), hm, 0, -0.03, 0.57, g);
+    if (t === 4) {
+      const visor = mesh(new THREE.TorusGeometry(0.5, 0.06, 8, 30, Math.PI * 0.75), hm, 0, -0.02, 0.1, g);
+      visor.rotation.set(0.15, 0, Math.PI * 1.125);
+      const plume = mesh(new THREE.ConeGeometry(0.11, 0.75, 10), glow("#c08bff", 1.4), 0, 0.72, -0.12, g);
+      plume.rotation.x = -0.45;
+    }
+    if (t >= 5) {
+      for (let i = 0; i < 7; i++) {
+        const a = i / 7 * Math.PI * 2;
+        mesh(new THREE.ConeGeometry(0.075, 0.28, 6), M("#e7c05a", { m: 0.9, r: 0.25 }), Math.sin(a) * 0.48, 0.4, Math.cos(a) * 0.48, g);
       }
-
-      fetch('data.json')
-        .then((r) => r.json())
-        .then((d) => {
-          document.getElementById('today').textContent = `Morning briefing · ${fmtDay(d.today)}`;
-          document.getElementById('briefing').textContent = d.briefing;
-          document.getElementById('counts').innerHTML = [
-            [d.dueNow.length, 'Due now'],
-            [d.review.length, 'In review'],
-            [d.blocked.length, 'Blocked'],
-            [d.doneToday.length, 'Done today'],
-          ].map(([v, n]) => `<div class="count"><div class="value">${v}</div><div class="name">${n}</div></div>`).join('');
-          document.getElementById('crunch').innerHTML = d.crunch
-            .map((c) => `<div class="warnline">Crunch day ahead: ${c.count} tasks due ${esc(fmtDay(c.day))}.</div>`)
-            .join('');
-
-          document.getElementById('due-now').innerHTML = rows(d.dueNow, d.today);
-          document.getElementById('upcoming').innerHTML = rows(d.upcoming, d.today);
-          document.getElementById('review').innerHTML = rows(d.review, d.today);
-          document.getElementById('blocked').innerHTML = rows(d.blocked, d.today, (t) => (t.since ? `waiting ${esc(t.since)}` : ''));
-          document.getElementById('stale').innerHTML = rows(d.stale, d.today, (t) => `last updated ${esc(fmtDay(t.updated))}`);
-
-          const p = d.progress;
-          document.getElementById('level').textContent = `Lv ${p.level}`;
-          document.getElementById('title').textContent = p.title;
-          document.getElementById('xpbar').style.width = `${((p.xp - p.levelStartXp) / (p.nextLevelXp - p.levelStartXp)) * 100}%`;
-          document.getElementById('xptext').textContent = `${p.xp.toLocaleString()} XP · ${(p.nextLevelXp - p.xp).toLocaleString()} to level ${p.level + 1}`;
-          const maxXp = Math.max(...Object.values(p.skills).map((s) => s.xp));
-          document.getElementById('skills').innerHTML = Object.entries(p.skills).map(([k, s]) => `<div class="skill">
-              <span>${esc(SKILLS[k])}</span><span class="meta">Lv ${s.level}</span>
-              <div class="track"><span style="width:${(s.xp / maxXp) * 100}%;background:${SKILL_COLOR[k]}"></span></div>
-            </div>`).join('');
-          document.getElementById('done').innerHTML = rows(d.doneToday.map((t) => ({ ...t, status: 'Done' })), d.today);
-        })
-        .catch(() => {
-          document.getElementById('briefing').textContent = 'Could not load the demo data.';
-        });
-    </script>
-  </body>
+      mesh(new THREE.OctahedronGeometry(0.1), glow(t >= 6 ? "#ff4f7a" : "#4fe0d0", 2.6), 0, 0.3, 0.56, g);
+    }
+    if (t >= 6) {
+      const halo = mesh(new THREE.TorusGeometry(0.42, 0.022, 8, 60), glow("#ffd6e2", 1.6), 0, 0.95, -0.05, g);
+      halo.rotation.x = Math.PI / 2 - 0.2;
+      halo.userData.halo = true;
+      halo.castShadow = false;
+      [-1, 1].forEach((s) => {
+        const horn = mesh(new THREE.ConeGeometry(0.07, 0.42, 10), M("#f5f2ff", { m: 0.6, r: 0.3 }), 0.42 * s, 0.42, 0.05, g);
+        horn.rotation.z = -0.55 * s;
+      });
+    }
+  }, buildWeapon = function(t) {
+    const g = slot.weapon;
+    clearGroup(g);
+    const grip = M("#3a2a20", { r: 0.8 });
+    if (t === 1) {
+      mesh(cyl(0.045, 0.06, 1.1, 10), M("#9a6b42", { r: 0.85 }), 0, 0.35, 0, g);
+      return;
+    }
+    const len = [0, 1, 1.3, 1.4, 1.55, 1.65][t - 1];
+    const bladeMat = t === 6 ? M("#ffe3ec", { m: 0.2, r: 0.1, e: "#ff4f7a", ei: 1.8 }) : t === 5 ? M("#fff3d6", { m: 0.9, r: 0.15, e: "#ffb547", ei: 0.6 }) : t === 4 ? M("#e6dcff", { m: 0.95, r: 0.15 }) : M("#e3e8f2", { m: 0.95, r: 0.18 });
+    const w = t >= 5 ? 0.16 : 0.12;
+    let bladeGeo = t === 4 ? (() => {
+      const s = new THREE.Shape();
+      s.moveTo(-w / 2, 0);
+      s.quadraticCurveTo(-w * 0.9, len * 0.6, 0.06, len);
+      s.quadraticCurveTo(w * 0.3, len * 0.55, w / 2, 0);
+      s.closePath();
+      const e = new THREE.ExtrudeGeometry(s, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 2 });
+      e.translate(0, 0, -0.015);
+      return e;
+    })() : extrude([[-w / 2, 0], [w / 2, 0], [w / 2, len - 0.18], [0, len], [-w / 2, len - 0.18]], 0.03, 0.012);
+    mesh(bladeGeo, bladeMat, 0, 0.22, 0, g);
+    if (t >= 3) {
+      const edge = mesh(new THREE.BoxGeometry(0.022, len * 0.82, 0.045), glow(RC(t), t >= 5 ? 3 : 1.8), 0, 0.22 + len * 0.43, 0, g);
+      edge.castShadow = false;
+    }
+    mesh(new THREE.BoxGeometry(t >= 3 ? 0.5 : 0.36, 0.07, 0.11), M(t >= 3 ? "#d9b45a" : "#7c8496", { m: 0.85, r: 0.3 }), 0, 0.2, 0, g);
+    mesh(cyl(0.042, 0.048, 0.3, 10), grip, 0, 0.02, 0, g);
+    mesh(sph(0.065, 12, 10), t >= 3 ? glow(RC(t), 2) : M("#7c8496", { m: 0.8, r: 0.3 }), 0, -0.15, 0, g);
+    if (t >= 5) {
+      const lamp = new THREE.PointLight(RC(t), 2.2, 2.6, 2);
+      lamp.position.set(0, 0.22 + len * 0.6, 0.15);
+      g.add(lamp);
+    }
+    if (t === 6) {
+      for (let i = 0; i < 5; i++) {
+        const sp = mesh(new THREE.OctahedronGeometry(0.035), glow("#ffd1dc", 4), 0, 0, 0, g);
+        sp.userData.orbit = { i, len };
+        sp.castShadow = false;
+      }
+    }
+  }, buildShield = function(t) {
+    const g = slot.shield;
+    clearGroup(g);
+    if (t === 1) return;
+    if (t === 2) {
+      const wood = mesh(cyl(0.38, 0.38, 0.07, 24), M("#8a5a36", { r: 0.85 }), 0, 0, 0, g);
+      wood.rotation.x = Math.PI / 2;
+      mesh(new THREE.TorusGeometry(0.38, 0.035, 8, 32), M("#8a92a6", { m: 0.8, r: 0.35 }), 0, 0, 0, g);
+      mesh(sph(0.07, 12, 10), M("#8a92a6", { m: 0.8, r: 0.35 }), 0, 0, 0.05, g);
+      return;
+    }
+    if (t === 6) {
+      const ward = mesh(new THREE.CircleGeometry(0.55, 6), M("#ff9ab4", { e: "#ff4f7a", ei: 0.7, op: 0.3, side: THREE.DoubleSide, r: 0.2 }), 0, 0, 0.08, g);
+      ward.castShadow = false;
+      ward.userData.spinZ = true;
+      const rim2 = mesh(new THREE.TorusGeometry(0.55, 0.025, 6, 6), glow("#ff4f7a", 3), 0, 0, 0.08, g);
+      rim2.userData.spinZ = true;
+      mesh(new THREE.OctahedronGeometry(0.1), glow("#ffd6e2", 3), 0, 0, 0.12, g);
+      return;
+    }
+    const kite = [[0, 0.5], [0.36, 0.36], [0.33, -0.05], [0, -0.56], [-0.33, -0.05], [-0.36, 0.36]];
+    const face = { 3: M("#c3cad8", { m: 0.85, r: 0.3 }), 4: M("#5a3f8f", { m: 0.6, r: 0.35 }), 5: M("#e7c05a", { m: 0.9, r: 0.22 }) }[t];
+    mesh(extrude(kite, 0.06, 0.03), face, 0, 0, 0, g);
+    const em = t === 3 ? M("#d64545", { r: 0.6 }) : glow(RC(t), t === 5 ? 2.6 : 1.8);
+    mesh(new THREE.BoxGeometry(0.09, 0.62, 0.03), em, 0, 0.02, 0.06, g);
+    mesh(new THREE.BoxGeometry(0.42, 0.09, 0.03), em, 0, 0.14, 0.06, g);
+    if (t === 5) mesh(sph(0.09, 14, 12), glow("#fff1c2", 3), 0, 0.14, 0.09, g);
+  }, buildBoots = function(t) {
+    const g = slot.boots;
+    clearGroup(g);
+    const col = ["#4a3324", "#7a5236", "#a9b2c4", "#5a3f8f", "#e7c05a", "#f5f2ff"][t - 1];
+    const bm = M(col, { m: t >= 3 ? 0.8 : 0, r: t >= 3 ? 0.3 : 0.8 });
+    [-0.19, 0.19].forEach((x) => {
+      mesh(cap(0.16, 0.18), bm, x, 0.24, 0.02, g);
+      const toe = mesh(sph(0.17, 16, 12), bm, x, 0.1, 0.12, g);
+      toe.scale.set(1, 0.62, 1.35);
+      if (t >= 2) mesh(cyl(0.18, 0.17, 0.07, 18), M(t >= 4 ? "#d9b45a" : "#5a3a22", { m: 0.6, r: 0.4 }), x, 0.44, 0.02, g);
+      if (t >= 4) {
+        const wing = mesh(extrude([[0, 0], [0.22, 0.1], [0.3, 0.28], [0.1, 0.16]], 0.02, 8e-3), glow(RC(t), 1.4), x + 0.16 * Math.sign(x), 0.32, -0.02, g);
+        wing.scale.x = Math.sign(x);
+      }
+      if (t >= 5) {
+        const sole = mesh(cyl(0.17, 0.17, 0.025, 18), glow(RC(t), 3), x, 0.015, 0.08, g);
+        sole.scale.z = 1.5;
+        sole.castShadow = false;
+      }
+    });
+  }, buildCape = function(t) {
+    const g = slot.cape;
+    clearGroup(g);
+    capeCloth = null;
+    if (t === 1) return;
+    const len = [0, 1, 1.45, 1.55, 1.6, 1.7][t - 1], wdt = 0.95;
+    const geo = new THREE.PlaneGeometry(wdt, len, 12, 14);
+    geo.translate(0, -len / 2, 0);
+    const pa = geo.attributes.position;
+    for (let i = 0; i < pa.count; i++) {
+      const d = -pa.getY(i) / len, x = pa.getX(i) * (1 + d * 0.35);
+      pa.setX(i, x);
+      pa.setZ(i, x * x * 0.9 * (1 - d * 0.4));
+    }
+    geo.computeVertexNormals();
+    let mat;
+    if (t === 6) mat = new THREE.MeshStandardMaterial({ map: starTexture(), emissiveMap: starTexture(), emissive: "#ffffff", emissiveIntensity: 0.55, side: THREE.DoubleSide, roughness: 0.6 });
+    else mat = M(["", "#6b5a3e", "#b8323e", "#5a3f8f", "#2a4fa8", ""][t - 1], { r: 0.85, side: THREE.DoubleSide });
+    capeCloth = mesh(geo, mat, 0, 0, 0, g);
+    capeCloth.userData.base = geo.attributes.position.array.slice();
+    capeCloth.rotation.x = 0.12;
+    if (t >= 4) {
+      const trim = mesh(new THREE.BoxGeometry(wdt + 0.04, 0.06, 0.03), M("#d9b45a", { m: 0.8, r: 0.3 }), 0, 0, 0.01, g);
+    }
+    if (t >= 5) {
+      const clasp = mesh(new THREE.OctahedronGeometry(0.08), glow(RC(t), 2.4), 0, 0.02, 0.08, g);
+    }
+  }, starTexture = function() {
+    const c = document.createElement("canvas");
+    c.width = 128;
+    c.height = 256;
+    const g = c.getContext("2d");
+    const grad = g.createLinearGradient(0, 0, 0, 256);
+    grad.addColorStop(0, "#4a0d22");
+    grad.addColorStop(1, "#14061a");
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 128, 256);
+    for (let i = 0; i < 70; i++) {
+      g.fillStyle = `rgba(255,${180 + Math.random() * 75 | 0},${200 + Math.random() * 55 | 0},${0.5 + Math.random() * 0.5})`;
+      g.beginPath();
+      g.arc(Math.random() * 128, Math.random() * 256, Math.random() * 1.6 + 0.4, 0, Math.PI * 2);
+      g.fill();
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }, buildHands = function(t) {
+    [handsR, handsL].forEach((h) => clearGroup(h));
+    if (t === 1) return;
+    const col = ["", "#7a5236", "#a9b2c4", "#5a3f8f", "#e7c05a", "#2a2f6b"][t - 1];
+    const gm = M(col, { m: t >= 3 ? 0.8 : 0, r: t >= 3 ? 0.3 : 0.8 });
+    [handsR, handsL].forEach((h) => {
+      mesh(cyl(0.135, 0.125, 0.26, 18), gm, 0, -0.26, 0, h);
+      mesh(sph(0.135, 14, 12), gm, 0, -0.42, 0, h);
+      if (t >= 3) mesh(new THREE.TorusGeometry(0.135, 0.02, 6, 20), M("#d9b45a", { m: 0.85, r: 0.3 }), 0, -0.14, 0, h).rotation.x = Math.PI / 2;
+      if (t >= 4) mesh(new THREE.OctahedronGeometry(0.045), glow(RC(t), 2.2), 0, -0.26, 0.13, h);
+      if (t >= 6) {
+        for (let i = 0; i < 3; i++) {
+          const line = mesh(new THREE.TorusGeometry(0.137, 8e-3, 4, 24), glow("#7fd8ff", 3), 0, -0.18 - i * 0.07, 0, h);
+          line.rotation.x = Math.PI / 2;
+          line.castShadow = false;
+        }
+      }
+    });
+  }, buildTome = function(t) {
+    const g = slot.tome;
+    clearGroup(g);
+    const col = ["#7a5236", "#3f7a4a", "#2a4fa8", "#4a2f7a", "#b8862a", "#3a0f24"][t - 1];
+    const cover = M(col, { r: 0.6, m: t >= 5 ? 0.4 : 0 }), pages = M("#f3ead6", { r: 0.9 });
+    const book = new THREE.Group();
+    g.add(book);
+    const w = t >= 4 ? 0.34 : 0.28, h = t >= 4 ? 0.44 : 0.36;
+    if (t === 6) {
+      [-1, 1].forEach((s) => {
+        const half = mesh(new THREE.BoxGeometry(w, h, 0.04), cover, s * w / 2, 0, 0, book);
+        half.rotation.y = -0.35 * s;
+        const pg = mesh(new THREE.BoxGeometry(w * 0.92, h * 0.9, 0.03), pages, s * w / 2, 0, 0.03, book);
+        pg.rotation.y = -0.35 * s;
+      });
+      for (let i = 0; i < 6; i++) {
+        const leaf = mesh(new THREE.PlaneGeometry(0.12, 0.16), M("#fff6e0", { e: "#ff86a4", ei: 0.8, side: THREE.DoubleSide }), 0, 0, 0, g);
+        leaf.userData.leaf = i;
+        leaf.castShadow = false;
+      }
+    } else {
+      mesh(new THREE.BoxGeometry(w, h, 0.1), cover, 0, 0, 0, book);
+      mesh(new THREE.BoxGeometry(w * 0.88, h * 0.92, 0.07), pages, 0.025, 0, 0, book);
+      mesh(new THREE.BoxGeometry(0.03, h, 0.1), cover, -w / 2, 0, 0, book);
+      if (t >= 3) [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([x, y]) => mesh(new THREE.BoxGeometry(0.05, 0.05, 0.11), M("#d9b45a", { m: 0.85, r: 0.3 }), x * (w / 2 - 0.02), y * (h / 2 - 0.02), 0, book));
+      if (t >= 4) mesh(new THREE.TorusGeometry(0.07, 0.012, 6, 20), glow(RC(t), 2.4), 0, 0, 0.06, book);
+    }
+    if (t >= 5) {
+      for (let i = 0; i < 4; i++) {
+        const rune = mesh(new THREE.OctahedronGeometry(0.03), glow(RC(t), 3), 0, 0, 0, g);
+        rune.userData.rune = i;
+        rune.castShadow = false;
+      }
+    }
+    g.scale.setScalar(t >= 4 ? 1.1 : 1);
+  }, equipAll = function() {
+    buildArmor(state.tiers.armor);
+    Object.keys(BUILD).forEach((k) => BUILD[k](state.tiers[k]));
+    const top = Math.max(...Object.values(state.tiers));
+    motes.visible = top >= 4;
+    moteMat.color.set(RC(top));
+    bloom.strength = top >= 6 ? 0.42 : top >= 5 ? 0.5 : 0.55;
+  }, frame = function() {
+    if (!host || !host.clientWidth) {
+      clock.getDelta();
+      requestAnimationFrame(frame);
+      return;
+    }
+    const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime, still = reduce ? 0 : 1;
+    rotY += (rotT - rotY) * 0.1;
+    let lift = 0, spin = 0;
+    if (jumpT >= 0) {
+      jumpT += dt / 1.3;
+      const k = Math.min(jumpT, 1);
+      lift = Math.sin(k * Math.PI) * 1;
+      spin = (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2) * Math.PI * 2;
+      burst.visible = true;
+      const b = Math.min(jumpT * 1.4, 1);
+      burst.scale.setScalar(0.6 + b * 2.6);
+      burst.material.opacity = 1 - b;
+      burst.material.transparent = true;
+      if (jumpT >= 1) {
+        jumpT = -1;
+        burst.visible = false;
+      }
+    }
+    hero.rotation.y = rotY + spin;
+    hero.position.y = lift;
+    body.scale.y = 1 + Math.sin(t * 2.2) * 8e-3 * still;
+    head.rotation.z = Math.sin(t * 0.9) * 0.03 * still;
+    head.rotation.x = Math.sin(t * 0.7) * 0.025 * still;
+    if (!reduce && Math.sin(t * 0.8) > 0.995) eyes.scale.y = 0.1;
+    else eyes.scale.y = 1;
+    R.a.rotation.z = -0.42 + Math.sin(t * 2.2) * 0.02 * still;
+    L.a.rotation.z = 0.22 - Math.sin(t * 2.2) * 0.02 * still;
+    if (capeCloth) {
+      const pos = capeCloth.geometry.attributes.position, base = capeCloth.userData.base;
+      for (let i = 0; i < pos.count; i++) {
+        const y = base[i * 3 + 1], x = base[i * 3];
+        const d = -y;
+        pos.array[i * 3 + 2] = base[i * 3 + 2] - d * 0.18 - Math.sin(t * 2.4 + d * 3 + x * 2) * 0.05 * d * still;
+      }
+      pos.needsUpdate = true;
+      capeCloth.geometry.computeVertexNormals();
+    }
+    tomeMount.position.y = 1.75 + Math.sin(t * 1.6) * 0.08 * still;
+    slot.tome.rotation.y = t * 0.6 * still + 0.4;
+    scene.traverse((o) => {
+      const u = o.userData;
+      if (!u) return;
+      if (u.spin) o.rotation.y = t * 1.5;
+      if (u.halo) o.rotation.z = t * 0.8;
+      if (u.spinZ) o.rotation.z = t * 0.6;
+      if (u.float) o.position.y = 1.55 + Math.sin(t * 2 + u.float) * 0.04;
+      if (u.orbit) {
+        const a = t * 2 + u.orbit.i / 5 * Math.PI * 2;
+        o.position.set(Math.cos(a) * 0.18, 0.4 + (t * 0.6 + u.orbit.i / 5) % 1 * u.orbit.len, Math.sin(a) * 0.18);
+      }
+      if (u.rune !== void 0) {
+        const a = t * 1.4 + u.rune / 4 * Math.PI * 2;
+        o.position.set(Math.cos(a) * 0.32, Math.sin(a * 2) * 0.05, Math.sin(a) * 0.32);
+      }
+      if (u.leaf !== void 0) {
+        const k = (t * 0.35 + u.leaf / 6) % 1;
+        o.position.set(Math.sin(u.leaf * 2 + t) * 0.15, k * 0.7, Math.cos(u.leaf) * 0.12);
+        o.rotation.set(t + u.leaf, t * 0.7, 0);
+        o.material.opacity = 1 - k;
+        o.material.transparent = true;
+      }
+    });
+    runes.rotation.z = t * 0.08 * still;
+    ring.material.emissiveIntensity = 2.2 + Math.sin(t * 2) * 0.5 * still;
+    if (motes.visible) {
+      const p = moteGeo.attributes.position;
+      for (let i = 0; i < MOTES; i++) {
+        p.array[i * 3 + 1] += moteSeed[i] * dt * still;
+        if (p.array[i * 3 + 1] > 3.4) p.array[i * 3 + 1] = 0;
+      }
+      p.needsUpdate = true;
+    }
+    if (host && host.clientWidth) composer.render();
+    requestAnimationFrame(frame);
+  }, resize = function() {
+    if (!host) return;
+    const w = host.clientWidth, h = host.clientHeight;
+    if (!w || !h) return;
+    renderer.setSize(w, h, false);
+    composer.setSize(w, h);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  };
+  let host = null;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const scene = new THREE.Scene();
+  scene.background = backdrop();
+  scene.fog = new THREE.Fog("#141632", 9, 22);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.55;
+  const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 60);
+  camera.position.set(0, 1.85, 7.4);
+  camera.lookAt(0, 1.35, 0);
+  scene.add(new THREE.HemisphereLight("#c8d2ff", "#2a2340", 0.7));
+  const key = new THREE.DirectionalLight("#fff0dc", 1.7);
+  key.position.set(3.2, 6, 4.5);
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.camera.left = -3;
+  key.shadow.camera.right = 3;
+  key.shadow.camera.top = 4;
+  key.shadow.camera.bottom = -1;
+  key.shadow.bias = -4e-4;
+  scene.add(key);
+  const rim = new THREE.DirectionalLight("#7fa8ff", 1.6);
+  rim.position.set(-4, 3.5, -4);
+  scene.add(rim);
+  const fill = new THREE.PointLight("#e8b95c", 1.6, 9, 2);
+  fill.position.set(-2.4, 1.4, 2.6);
+  scene.add(fill);
+  const composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.6, 0.45, 1.35);
+  composer.addPass(bloom);
+  composer.addPass(new OutputPass());
+  const M = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: o.r ?? 0.6, metalness: o.m ?? 0, emissive: o.e || "#000000", emissiveIntensity: o.ei ?? 0, transparent: !!o.op, opacity: o.op ?? 1, side: o.side || THREE.FrontSide });
+  const glow = (color, ei = 2.2) => M(color, { e: color, ei: ei * 1.6, r: 0.3 });
+  const cap = (r, len, s = 10) => new THREE.CapsuleGeometry(r, len, 6, s);
+  const sph = (r, w = 20, h = 16) => new THREE.SphereGeometry(r, w, h);
+  const cyl = (rt, rb, h, s = 20) => new THREE.CylinderGeometry(rt, rb, h, s);
+  let SKIN_REF = null;
+  const SKIN = M("#f1c49c", { r: 0.75 });
+  SKIN_REF = SKIN;
+  const hero = new THREE.Group();
+  scene.add(hero);
+  const body = new THREE.Group();
+  hero.add(body);
+  const slot = {};
+  ["armor", "helm", "weapon", "shield", "boots", "cape", "hands", "tome"].forEach((k) => slot[k] = new THREE.Group());
+  const legL = new THREE.Group(), legR = new THREE.Group();
+  legL.position.set(0.19, 0.95, 0);
+  legR.position.set(-0.19, 0.95, 0);
+  body.add(legL, legR);
+  const pantsMat = M("#3b3550", { r: 0.8 });
+  [legL, legR].forEach((l) => mesh(cap(0.15, 0.48), pantsMat, 0, -0.42, 0, l));
+  body.add(slot.boots);
+  body.add(slot.armor);
+  mesh(cyl(0.13, 0.15, 0.16), SKIN, 0, 1.78, 0, body);
+  const head = new THREE.Group();
+  head.position.y = 2.22;
+  body.add(head);
+  const skull = mesh(sph(0.52, 28, 22), SKIN, 0, 0, 0, head);
+  skull.scale.set(1, 0.97, 0.95);
+  mesh(sph(0.11, 12, 10), SKIN, -0.51, -0.02, 0, head);
+  mesh(sph(0.11, 12, 10), SKIN, 0.51, -0.02, 0, head);
+  const eyeWhite = M("#ffffff", { r: 0.3 }), eyeDark = M("#1d1a2e", { r: 0.2 }), shine = glow("#ffffff", 1.4);
+  const eyes = new THREE.Group();
+  head.add(eyes);
+  [-0.18, 0.18].forEach((x) => {
+    const w = mesh(sph(0.095, 16, 12), eyeWhite, x, -0.02, 0.44, eyes);
+    w.scale.set(1, 1.2, 0.6);
+    const p = mesh(sph(0.06, 14, 10), eyeDark, x + 5e-3, -0.03, 0.495, eyes);
+    p.scale.set(1, 1.25, 0.6);
+    mesh(sph(0.018, 8, 6), shine, x + 0.025, 0.01, 0.53, eyes);
+    const brow = mesh(new THREE.BoxGeometry(0.17, 0.035, 0.04), M("#4a2d22"), x, 0.15, 0.47, head);
+    brow.rotation.z = x < 0 ? 0.12 : -0.12;
+  });
+  mesh(sph(0.05, 10, 8), M("#e9a98a", { r: 0.8 }), 0, -0.13, 0.52, head);
+  const mouth = mesh(new THREE.TorusGeometry(0.07, 0.015, 6, 12, Math.PI), M("#7a3b33"), 0, -0.24, 0.48, head);
+  mouth.rotation.z = Math.PI;
+  [-0.3, 0.3].forEach((x) => {
+    const b = mesh(sph(0.07, 10, 8), M("#f2a093", { op: 0.55, r: 0.9 }), x, -0.17, 0.43, head);
+    b.scale.set(1, 0.6, 0.4);
+    b.castShadow = false;
+  });
+  const hair = new THREE.Group();
+  head.add(hair);
+  const hairMat = M("#4a2d22", { r: 0.7 });
+  const cap0 = mesh(new THREE.SphereGeometry(0.55, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.46), hairMat, 0, 0.04, -0.02, hair);
+  [[-0.3, 0.32, 0.36, 0.5], [0, 0.4, 0.4, 0], [0.3, 0.33, 0.36, -0.5], [-0.42, 0.12, 0.22, 0.9], [0.42, 0.12, 0.22, -0.9]].forEach(([x, y, z, r]) => {
+    const s = mesh(new THREE.ConeGeometry(0.12, 0.28, 8), hairMat, x, y, z, hair);
+    s.rotation.set(1.1, 0, r);
+  });
+  head.add(slot.helm);
+  const R = arm(-1), L = arm(1);
+  R.a.rotation.set(0.15, 0, -0.42);
+  R.fore.rotation.x = -0.9;
+  L.a.rotation.set(0.05, 0, 0.22);
+  L.fore.rotation.x = -0.35;
+  const handsR = new THREE.Group(), handsL = new THREE.Group();
+  R.fore.add(handsR);
+  L.fore.add(handsL);
+  slot.hands.add(handsR, handsL);
+  const weaponMount = new THREE.Group();
+  weaponMount.position.set(0, -0.42, 0.04);
+  weaponMount.rotation.set(1.25, 0, 0.75);
+  R.fore.add(weaponMount);
+  weaponMount.add(slot.weapon);
+  const shieldMount = new THREE.Group();
+  shieldMount.position.set(0.14, -0.2, 0.16);
+  shieldMount.rotation.set(0, 0.5, -0.2);
+  L.fore.add(shieldMount);
+  shieldMount.add(slot.shield);
+  const capeMount = new THREE.Group();
+  capeMount.position.set(0, 1.68, -0.36);
+  body.add(capeMount);
+  capeMount.add(slot.cape);
+  const tomeMount = new THREE.Group();
+  tomeMount.position.set(0.95, 1.75, -0.2);
+  hero.add(tomeMount);
+  tomeMount.add(slot.tome);
+  const stage = new THREE.Group();
+  scene.add(stage);
+  const plinth = mesh(cyl(1.55, 1.7, 0.26, 64), M("#1d2040", { r: 0.85, m: 0.1 }), 0, -0.13, 0, stage);
+  plinth.castShadow = false;
+  mesh(cyl(1.38, 1.38, 0.012, 64), M("#262a52", { r: 0.6 }), 0, 6e-3, 0, stage).castShadow = false;
+  const runeTex = runeTexture();
+  const runes = mesh(new THREE.RingGeometry(1, 1.32, 96), new THREE.MeshStandardMaterial({ map: runeTex, transparent: true, emissive: "#ffffff", emissiveMap: runeTex, emissiveIntensity: 1.6, color: "#000000", depthWrite: false }), 0, 0.016, 0, stage);
+  runes.rotation.x = -Math.PI / 2;
+  runes.castShadow = false;
+  const ringMat = glow("#5fd068", 2.6);
+  const ring = mesh(new THREE.TorusGeometry(1.56, 0.022, 8, 128), ringMat, 0, 0, 0, stage);
+  ring.rotation.x = Math.PI / 2;
+  ring.castShadow = false;
+  const MOTES = 90, moteGeo = new THREE.BufferGeometry(), motePos = new Float32Array(MOTES * 3), moteSeed = [];
+  for (let i = 0; i < MOTES; i++) {
+    const a = Math.random() * Math.PI * 2, r = 0.4 + Math.random() * 1.3;
+    motePos[i * 3] = Math.cos(a) * r;
+    motePos[i * 3 + 1] = Math.random() * 3.2;
+    motePos[i * 3 + 2] = Math.sin(a) * r;
+    moteSeed.push(0.2 + Math.random() * 0.5);
+  }
+  moteGeo.setAttribute("position", new THREE.BufferAttribute(motePos, 3));
+  const moteMat = new THREE.PointsMaterial({ size: 0.05, color: "#ffb547", transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending });
+  const motes = new THREE.Points(moteGeo, moteMat);
+  scene.add(motes);
+  const burst = mesh(new THREE.TorusGeometry(1, 0.05, 8, 96), glow("#ffd27a", 4), 0, 0.05, 0);
+  burst.rotation.x = Math.PI / 2;
+  burst.visible = false;
+  burst.castShadow = false;
+  scene.add(burst);
+  const RC = (t) => RARITY[t - 1].color;
+  let capeCloth = null;
+  const BUILD = { helm: buildHelm, weapon: buildWeapon, shield: buildShield, boots: buildBoots, cape: buildCape, hands: buildHands, tome: buildTome };
+  let rotY = 0.35, rotT = 0.35, dragging = false, lastX = 0, jumpT = -1;
+  const canvas = renderer.domElement;
+  canvas.addEventListener("pointerdown", (e) => {
+    dragging = true;
+    lastX = e.clientX;
+    canvas.setPointerCapture(e.pointerId);
+    canvas.style.cursor = "grabbing";
+  });
+  canvas.addEventListener("pointermove", (e) => {
+    if (dragging) {
+      rotT += (e.clientX - lastX) * 0.012;
+      lastX = e.clientX;
+    }
+  });
+  canvas.addEventListener("pointerup", () => {
+    dragging = false;
+    canvas.style.cursor = "grab";
+  });
+  const clock = new THREE.Clock();
+  let ro = null;
+  equipAll();
+  frame();
+  window.CCHero = {
+    mount(el) {
+      if (host === el) return;
+      host = el;
+      host.appendChild(renderer.domElement);
+      if (ro) ro.disconnect();
+      ro = new ResizeObserver(resize);
+      ro.observe(host);
+      resize();
+    },
+    equip(t) {
+      state.tiers = Object.assign({}, state.tiers, t);
+      equipAll();
+    },
+    celebrate() {
+      if (!reduce) jumpT = 0;
+    }
+  };
+  window.dispatchEvent(new Event("cc-hero-ready"));
+} catch (err) {
+  console.error("3D character could not start:", err);
+  window.dispatchEvent(new Event("cc-hero-failed"));
+}
+</script>
+</body>
 </html>
