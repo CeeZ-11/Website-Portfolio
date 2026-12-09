@@ -1,0 +1,122 @@
+---
+import type { WorkItem } from '../data/work';
+
+interface Props {
+  items: WorkItem[];
+}
+const { items } = Astro.props;
+---
+
+<ol class="work">
+  {
+    items.map((item, i) => (
+      <li>
+        <a class="row" href={item.demoUrl}>
+          <span class="index label">{String(i + 1).padStart(2, '0')}</span>
+          <span class="body">
+            <span class="title">{item.title}</span>
+            <span class="summary">{item.summary}</span>
+          </span>
+          <span class="meta">
+            <span class="tags">{[...item.tags, item.status].join(' · ')}</span>
+            <span class="arrow" aria-hidden="true">
+              →
+            </span>
+          </span>
+        </a>
+      </li>
+    ))
+  }
+</ol>
+
+<style>
+  .work {
+    list-style: none;
+    padding: 0;
+    border-top: 1px solid var(--color-line);
+  }
+
+  .work li {
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: 3.25rem 1fr auto;
+    align-items: center;
+    gap: var(--space-4);
+    padding-block: var(--space-8);
+    text-decoration: none;
+  }
+
+  .row:hover {
+    color: inherit;
+  }
+
+  .body {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .title {
+    font-size: var(--text-2xl);
+    font-weight: 500;
+    letter-spacing: var(--tracking-tight);
+    line-height: var(--leading-tight);
+  }
+
+  .summary {
+    color: var(--color-text-muted);
+    max-width: 46ch;
+  }
+
+  .meta {
+    display: flex;
+    align-items: center;
+    gap: var(--space-6);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+  }
+
+  .tags {
+    max-width: 16rem;
+    text-align: right;
+  }
+
+  .arrow {
+    font-family: var(--font-sans);
+    font-size: var(--text-lg);
+    transition: transform var(--duration-base) var(--ease-out);
+  }
+
+  .row:hover .arrow,
+  .row:focus-visible .arrow {
+    transform: translateX(4px);
+    color: var(--color-accent);
+  }
+
+  .row:hover .title {
+    color: var(--color-accent);
+  }
+
+  @media (max-width: 40rem) {
+    .row {
+      grid-template-columns: 2.25rem 1fr;
+      align-items: start;
+    }
+
+    .index {
+      padding-block-start: 0.6rem;
+    }
+
+    .meta {
+      grid-column: 2;
+      justify-content: space-between;
+    }
+
+    .tags {
+      text-align: left;
+    }
+  }
+</style>

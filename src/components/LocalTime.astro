@@ -1,0 +1,30 @@
+---
+// Shows the owner's local time. Rendered at build time, then kept current in the browser.
+import { site } from '../data/site';
+import { formatLocalTime } from '../lib/local-time';
+
+const { time, offset } = formatLocalTime(new Date(), site.location.timeZone);
+---
+
+<span class="local-time" data-tz={site.location.timeZone}>
+  {site.location.city} · <time>{time}</time> <span class="offset">{offset}</span>
+</span>
+
+<script>
+  import { formatLocalTime } from '../lib/local-time';
+
+  function tick() {
+    for (const el of document.querySelectorAll<HTMLElement>('.local-time')) {
+      const tz = el.dataset.tz;
+      const timeEl = el.querySelector('time');
+      const offsetEl = el.querySelector('.offset');
+      if (!tz || !timeEl || !offsetEl) continue;
+      const { time, offset } = formatLocalTime(new Date(), tz);
+      timeEl.textContent = time;
+      offsetEl.textContent = offset;
+    }
+  }
+
+  tick();
+  setInterval(tick, 30_000);
+</script>

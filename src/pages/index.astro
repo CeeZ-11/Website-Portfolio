@@ -1,47 +1,144 @@
 ---
-// Starter home page: shows the type, colour and spacing system. Real sections come next.
 import Base from '../layouts/Base.astro';
+import SectionHead from '../components/SectionHead.astro';
+import WorkList from '../components/WorkList.astro';
+import LocalTime from '../components/LocalTime.astro';
 import { site } from '../data/site';
-import { formatLocalTime } from '../lib/local-time';
+import { work } from '../data/work';
+import { earlier } from '../data/earlier';
+import { experience, education, skills } from '../data/resume';
 
-const { time, offset } = formatLocalTime(new Date(), site.location.timeZone);
-
-const sample = [
-  { title: 'Speed Engine', summary: 'Finds why a page is slow and what to fix first.', tags: 'TypeScript · live demo' },
-  { title: 'Analytics Health', summary: 'Daily check that analytics still works on hundreds of sites.', tags: 'n8n · live demo' },
-];
+const year = new Date().getFullYear();
 ---
 
 <Base>
   <main class="container page">
-    <header class="intro">
-      <h1 class="name">{site.name}</h1>
+    <header class="intro" aria-labelledby="name">
+      <h1 id="name" class="name">{site.name}</h1>
       <p class="hero">
         I make websites fast <span class="muted">and automate the busywork around them.</span>
       </p>
-      <p class="status"><span class="dot" aria-hidden="true"></span>Rebuild in progress.</p>
+      <div class="lede">
+        <p>
+          I'm a web developer working on property-management websites. I run technical SEO and
+          Core Web Vitals work, and I build the internal tools behind it: speed audits, analytics
+          checks and QA automation with TypeScript, Playwright, n8n and Slack.
+        </p>
+        <p>
+          Every project below has a live demo, run on my own sites or sample data. No client data.
+        </p>
+      </div>
+      <div class="actions">
+        <a class="btn btn-primary" href="#work">See the work <span aria-hidden="true">↓</span></a>
+        <a class="btn" href={`mailto:${site.email}`}>Email me</a>
+      </div>
+      <p class="status">
+        <span class="dot" aria-hidden="true"></span>
+        {site.location.city}, {site.location.country} · working remotely
+      </p>
     </header>
 
-    <section aria-labelledby="work-title">
-      <div class="section-head"><h2 id="work-title" class="label">Selected work</h2></div>
-      <ol class="work">
+    <section aria-labelledby="work">
+      <SectionHead id="work" label="Selected work" />
+      <WorkList items={work} />
+    </section>
+
+    <section aria-labelledby="about">
+      <SectionHead id="about" label="About" />
+      <div class="prose">
+        <p>
+          I started as an IT instructor, teaching senior high students web development. After a few
+          years in data and operations roles, auditing databases and automating workflows, I moved
+          into freelance web consulting: WordPress builds, performance work, DNS and SEO for small
+          businesses.
+        </p>
+        <p>
+          Since 2025 I've worked on property-management websites, building them and, more and more,
+          the automation and testing tools behind them. I hold a BS in Information Technology from
+          the University of St. La Salle.
+        </p>
+      </div>
+      <dl class="skills">
         {
-          sample.map((item, i) => (
-            <li class="work-row">
-              <span class="label index">{String(i + 1).padStart(2, '0')}</span>
+          skills.map((group) => (
+            <div class="skill-row">
+              <dt class="label">{group.name}</dt>
+              <dd>{group.skills.join(' · ')}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </section>
+
+    <section aria-labelledby="experience">
+      <SectionHead id="experience" label="Experience" />
+      <ol class="timeline">
+        {
+          experience.map((job) => (
+            <li class="timeline-row">
+              <span class="dates label">
+                {job.start} – {job.end}
+              </span>
               <div>
-                <h3 class="work-title">{item.title}</h3>
-                <p class="muted">{item.summary}</p>
+                <h3 class="role">{job.role}</h3>
+                <p class="muted">{job.org}</p>
               </div>
-              <span class="label tags">{item.tags}</span>
+            </li>
+          ))
+        }
+      </ol>
+      <h3 class="label sub-label">Education</h3>
+      <ol class="timeline">
+        {
+          education.map((school) => (
+            <li class="timeline-row">
+              <span class="dates label">{school.dates}</span>
+              <div>
+                <h4 class="role">{school.name}</h4>
+                <p class="muted">{school.detail}</p>
+              </div>
             </li>
           ))
         }
       </ol>
     </section>
 
-    <footer class="label footer">
-      {site.location.city} {time} {offset}
+    <section aria-labelledby="earlier">
+      <SectionHead id="earlier" label="Earlier work" />
+      <div class="earlier">
+        {
+          earlier.map((group) => (
+            <div>
+              <h3 class="label sub-label">{group.name}</h3>
+              <ul class="link-list">
+                {group.projects.map((p) => (
+                  <li>
+                    <a href={p.url} rel="noopener">
+                      {p.title}
+                      {p.kind === 'code' && <span class="muted"> (code)</span>}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))
+        }
+      </div>
+    </section>
+
+    <section aria-labelledby="contact" class="contact">
+      <SectionHead id="contact" label="Contact" />
+      <p class="say-hello">Say hello.</p>
+      <a class="email" href={`mailto:${site.email}`}>{site.email}</a>
+      <ul class="socials">
+        <li><a href={site.links.linkedin} rel="noopener">LinkedIn ↗</a></li>
+        <li><a href={site.links.github} rel="noopener">GitHub ↗</a></li>
+      </ul>
+    </section>
+
+    <footer class="footer label">
+      <LocalTime />
+      <span>© {year} {site.name}</span>
     </footer>
   </main>
 </Base>
@@ -53,6 +150,11 @@ const sample = [
     gap: var(--space-24);
   }
 
+  .muted {
+    color: var(--color-text-muted);
+  }
+
+  /* Intro */
   .name {
     font-size: var(--text-lg);
     font-weight: 500;
@@ -67,15 +169,59 @@ const sample = [
     max-width: 20ch;
   }
 
-  .muted {
+  .lede {
+    display: grid;
+    gap: var(--space-4);
+    margin-block-start: var(--space-8);
+    max-width: 60ch;
     color: var(--color-text-muted);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-block-start: var(--space-8);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 0.6rem 1rem;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    font-weight: 500;
+    font-size: var(--text-sm);
+    text-decoration: none;
+    transition:
+      background-color var(--duration-fast) var(--ease-out),
+      border-color var(--duration-fast) var(--ease-out);
+  }
+
+  .btn:hover {
+    color: inherit;
+    border-color: var(--color-text-faint);
+  }
+
+  .btn-primary {
+    background: var(--color-text);
+    border-color: var(--color-text);
+    color: var(--color-bg);
+  }
+
+  .btn-primary:hover {
+    color: var(--color-bg);
+    background: var(--color-text-muted);
+    border-color: var(--color-text-muted);
   }
 
   .status {
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    margin-block-start: var(--space-8);
+    margin-block-start: var(--space-6);
     color: var(--color-text-muted);
     font-size: var(--text-sm);
   }
@@ -85,43 +231,138 @@ const sample = [
     height: 0.5rem;
     border-radius: var(--radius-pill);
     background: var(--color-ok);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-ok) 20%, transparent);
   }
 
-  .work {
+  /* About */
+  .prose {
+    display: grid;
+    gap: var(--space-4);
+    max-width: 62ch;
+    color: var(--color-text-muted);
+    font-size: var(--text-lg);
+  }
+
+  .skills {
+    margin-block-start: var(--space-12);
+    border-top: 1px solid var(--color-line);
+  }
+
+  .skill-row {
+    display: grid;
+    grid-template-columns: 12rem 1fr;
+    gap: var(--space-4);
+    padding-block: var(--space-4);
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .skill-row dt {
+    padding-block-start: 0.2rem;
+  }
+
+  .skill-row dd {
+    margin: 0;
+  }
+
+  /* Experience */
+  .timeline {
     list-style: none;
     padding: 0;
     border-top: 1px solid var(--color-line);
   }
 
-  .work-row {
+  .timeline-row {
     display: grid;
-    grid-template-columns: 3rem 1fr auto;
-    align-items: baseline;
+    grid-template-columns: 12rem 1fr;
     gap: var(--space-4);
-    padding-block: var(--space-8);
+    padding-block: var(--space-6);
     border-bottom: 1px solid var(--color-line);
   }
 
-  .work-title {
-    font-size: var(--text-2xl);
-    font-weight: 500;
-    letter-spacing: var(--tracking-tight);
-    line-height: var(--leading-tight);
-    margin-block-end: var(--space-2);
+  .dates {
+    text-transform: none;
+    letter-spacing: 0;
+    padding-block-start: 0.25rem;
   }
 
-  .tags {
+  .role {
+    font-size: var(--text-lg);
+    font-weight: 500;
+  }
+
+  .sub-label {
+    margin-block: var(--space-12) var(--space-4);
+  }
+
+  /* Earlier work */
+  .earlier {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: var(--space-8);
+  }
+
+  .earlier .sub-label {
+    margin-block-start: 0;
+  }
+
+  .link-list {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-6);
+  }
+
+  .earlier > div:first-child .link-list {
+    flex-direction: column;
+  }
+
+  /* Contact */
+  .say-hello {
+    font-size: var(--text-hero);
+    font-weight: 600;
+    letter-spacing: var(--tracking-tight);
+    line-height: var(--leading-tight);
+  }
+
+  .email {
+    display: inline-block;
+    margin-block-start: var(--space-4);
+    font-size: var(--text-xl);
+    font-weight: 500;
+  }
+
+  .socials {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    gap: var(--space-6);
+    margin-block-start: var(--space-6);
+    color: var(--color-text-muted);
+  }
+
+  /* Footer */
+  .footer {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    padding-block-start: var(--space-6);
+    border-top: 1px solid var(--color-line);
     text-transform: none;
     letter-spacing: 0;
   }
 
   @media (max-width: 40rem) {
-    .work-row {
-      grid-template-columns: 2.25rem 1fr;
+    .skill-row,
+    .timeline-row,
+    .earlier {
+      grid-template-columns: 1fr;
+      gap: var(--space-2);
     }
 
-    .tags {
-      grid-column: 2;
+    .earlier {
+      gap: var(--space-8);
     }
   }
 </style>
