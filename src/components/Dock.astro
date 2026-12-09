@@ -1,0 +1,149 @@
+---
+// Floating bottom navigation. Highlights the section currently in view.
+import Icon, { type IconName } from './Icon.astro';
+
+const items: { id: string; label: string; icon: IconName }[] = [
+  { id: 'work', label: 'Work', icon: 'work' },
+  { id: 'about', label: 'About', icon: 'about' },
+  { id: 'experience', label: 'Experience', icon: 'experience' },
+  { id: 'contact', label: 'Contact', icon: 'contact' },
+];
+---
+
+<nav class="dock" aria-label="Sections">
+  <ul>
+    {
+      items.map((item) => (
+        <li>
+          <a href={`#${item.id}`} data-section={item.id} aria-label={item.label}>
+            <Icon name={item.icon} />
+            <span class="tip" aria-hidden="true">
+              {item.label}
+            </span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</nav>
+
+<style>
+  .dock {
+    position: fixed;
+    inset-inline: 0;
+    bottom: max(var(--space-4), env(safe-area-inset-bottom));
+    z-index: 10;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  ul {
+    list-style: none;
+    display: flex;
+    gap: var(--space-1);
+    padding: var(--space-1);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--color-surface) 82%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 8px 30px rgb(0 0 0 / 0.25);
+    pointer-events: auto;
+  }
+
+  a {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: calc(var(--radius-md) - 4px);
+    color: var(--color-text-muted);
+    transition:
+      background-color var(--duration-fast) var(--ease-out),
+      color var(--duration-fast) var(--ease-out);
+  }
+
+  a:hover {
+    color: var(--color-text);
+    background: var(--color-surface-raised);
+  }
+
+  a[aria-current='true'] {
+    color: var(--color-bg);
+    background: var(--color-text);
+  }
+
+  .tip {
+    position: absolute;
+    bottom: calc(100% + var(--space-2));
+    padding: var(--space-1) var(--space-2);
+    border-radius: 6px;
+    background: var(--color-text);
+    color: var(--color-bg);
+    font-size: var(--text-xs);
+    font-weight: 500;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translateY(4px);
+    pointer-events: none;
+    transition:
+      opacity var(--duration-fast) var(--ease-out),
+      transform var(--duration-fast) var(--ease-out);
+  }
+
+  a:hover .tip,
+  a:focus-visible .tip {
+    opacity: 1;
+    transform: translateY(0);
+  }
+</style>
+
+<script>
+  const links = new Map<string, HTMLAnchorElement>();
+  for (const a of document.querySelectorAll<HTMLAnchorElement>('.dock a[data-section]')) {
+    if (a.dataset.section) links.set(a.dataset.section, a);
+  }
+
+  const visible = new Set<string>();
+
+  function atBottom() {
+    return window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+  }
+
+  function update() {
+    // At the very bottom the last section wins (it may be too short to reach the middle band);
+    // otherwise the first section (in page order) that is in view wins.
+    const ids = [...links.keys()];
+    const active = atBottom() ? ids.at(-1) : ids.find((id) => visible.has(id));
+    for (const [id, a] of links) {
+      if (id === active) a.setAttribute('aria-current', 'true');
+      else a.removeAttribute('aria-current');
+    }
+  }
+
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        const id = (entry.target as HTMLElement).dataset.dockSection;
+        if (!id) continue;
+        if (entry.isIntersecting) visible.add(id);
+        else visible.delete(id);
+      }
+      update();
+    },
+    // A section counts as "current" when it crosses the middle band of the screen.
+    { rootMargin: '-45% 0px -45% 0px' },
+  );
+
+  for (const id of links.keys()) {
+    const section = document.getElementById(id)?.closest('section');
+    if (section) {
+      section.dataset.dockSection = id;
+      observer.observe(section);
+    }
+  }
+
+  window.addEventListener('scroll', update, { passive: true });
+</script>

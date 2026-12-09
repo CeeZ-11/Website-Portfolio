@@ -1,0 +1,98 @@
+---
+import Icon from './Icon.astro';
+---
+
+<button class="theme-toggle" type="button" aria-label="Switch to light theme">
+  <Icon name="sun" size={18} class="icon-sun" />
+  <Icon name="moon" size={18} class="icon-moon" />
+</button>
+
+<style>
+  .theme-toggle {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    color: var(--color-text-muted);
+    cursor: pointer;
+    transition:
+      color var(--duration-fast) var(--ease-out),
+      border-color var(--duration-fast) var(--ease-out);
+  }
+
+  .theme-toggle:hover {
+    color: var(--color-text);
+    border-color: var(--color-text-faint);
+  }
+
+  .theme-toggle :global(svg) {
+    grid-area: 1 / 1;
+  }
+
+  /* Dark (default): offer the sun. Light: offer the moon. Mirrors tokens.css. */
+  .theme-toggle :global(.icon-moon) {
+    display: none;
+  }
+
+  @media (prefers-color-scheme: light) {
+    :global(:root:not([data-theme='dark'])) .theme-toggle :global(.icon-sun) {
+      display: none;
+    }
+    :global(:root:not([data-theme='dark'])) .theme-toggle :global(.icon-moon) {
+      display: block;
+    }
+  }
+
+  :global(:root[data-theme='light']) .theme-toggle :global(.icon-sun) {
+    display: none;
+  }
+
+  :global(:root[data-theme='light']) .theme-toggle :global(.icon-moon) {
+    display: block;
+  }
+</style>
+
+<script>
+  import { THEME_KEY, resolveTheme, toggleTheme, type Theme } from '../lib/theme';
+
+  const root = document.documentElement;
+  const media = window.matchMedia('(prefers-color-scheme: dark)');
+
+  function readSaved(): string | null {
+    try {
+      return localStorage.getItem(THEME_KEY);
+    } catch {
+      return null;
+    }
+  }
+
+  function current(): Theme {
+    return resolveTheme(root.dataset.theme ?? readSaved(), media.matches);
+  }
+
+  function label(button: HTMLButtonElement) {
+    button.setAttribute('aria-label', `Switch to ${toggleTheme(current())} theme`);
+  }
+
+  for (const button of document.querySelectorAll<HTMLButtonElement>('.theme-toggle')) {
+    label(button);
+    button.addEventListener('click', () => {
+      const next = toggleTheme(current());
+      root.dataset.theme = next;
+      try {
+        localStorage.setItem(THEME_KEY, next);
+      } catch {
+        /* storage blocked: the choice lasts for this page view only */
+      }
+      label(button);
+    });
+  }
+
+  // Keep the label right if the OS theme changes while no choice is saved.
+  media.addEventListener('change', () => {
+    for (const button of document.querySelectorAll<HTMLButtonElement>('.theme-toggle')) label(button);
+  });
+</script>

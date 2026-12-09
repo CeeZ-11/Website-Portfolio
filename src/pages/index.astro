@@ -3,6 +3,8 @@ import Base from '../layouts/Base.astro';
 import SectionHead from '../components/SectionHead.astro';
 import WorkList from '../components/WorkList.astro';
 import LocalTime from '../components/LocalTime.astro';
+import ThemeToggle from '../components/ThemeToggle.astro';
+import Dock from '../components/Dock.astro';
 import { site } from '../data/site';
 import { work } from '../data/work';
 import { earlier } from '../data/earlier';
@@ -12,6 +14,10 @@ const year = new Date().getFullYear();
 ---
 
 <Base>
+  <div class="container topbar">
+    <span class="label topbar-time"><LocalTime /></span>
+    <ThemeToggle />
+  </div>
   <main class="container page">
     <header class="intro" aria-labelledby="name">
       <h1 id="name" class="name">{site.name}</h1>
@@ -137,15 +143,43 @@ const year = new Date().getFullYear();
     </section>
 
     <footer class="footer label">
-      <LocalTime />
+      <span>Built with Astro. No trackers, no cookies.</span>
       <span>© {year} {site.name}</span>
     </footer>
   </main>
+  <Dock />
 </Base>
 
+<script>
+  // The old React site used hash routes (#/about, #/resume, #/portfolio). Send them to the
+  // matching section so old shared links still land somewhere sensible.
+  const legacy: Record<string, string> = {
+    '#/about': 'about',
+    '#/resume': 'experience',
+    '#/portfolio': 'work',
+  };
+  const target = legacy[location.hash];
+  if (target) {
+    history.replaceState(null, '', `#${target}`);
+    document.getElementById(target)?.scrollIntoView();
+  }
+</script>
+
 <style>
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-block-start: var(--space-6);
+  }
+
+  .topbar-time {
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
   .page {
-    padding-block: var(--space-16) var(--space-24);
+    padding-block: var(--space-12) var(--space-24);
     display: grid;
     gap: var(--space-24);
   }
